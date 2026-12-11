@@ -1,4 +1,4 @@
-// Treino · Демо v1 «одна фраза» — воркер Щита (Cloudflare Workers, имя treino-demo).
+// Treino · живой переводчик — воркер Щита (Cloudflare Workers, имя treino-demo). v6 «Лестница вовлечения» (11.12.2026).
 // Образец — avatar-a2a (seedwave-catalog/avatar/_src/a2a-worker.js): ключ в секретах, Turnstile, счётчики в KV, пуш через Make.
 // НЕ ВЫКЛАДЫВАТЬ без команды Игоря «выкладывай» (паспорт Treino, 11.12.2026).
 //
@@ -7,6 +7,11 @@
 //   TURNSTILE_SECRET  (secret) — секрет виджета Turnstile для t.seedwave.pt; нет секрета → проверка выключена
 //   KV                (kv)     — счётчики; можно отдельное пространство treino-demo
 //   HOOK              (text)   — вебхук Make для пушей Игорю (тот же, что у Аватара)
+//   CLAIM_HOOK        (text)   — вебхук нового сценария Make «Treino · письмо со ссылкой»; нет привязки → почта в /claim выключена (err: "off")
+//
+// Лестница вовлечения (утверждено Игорем 11.12.2026, 20:15): ступень 1 — ≈20 реплик без контакта (счёт на устройство);
+// ступень 2 — контакт → личный ключ → ≈500 реплик или 30 дней на любом устройстве. Счёт — в репликах; 1 € — только защита от робота.
+// Контакт хранится в KV только в записи ключа (чтобы прислать ссылку один раз); /unsub стирает его.
 //
 // Решения Игоря 11.12.2026: 10 бесплатных разговоров на устройство, до 1 € расходов на человека,
 // общий потолок 100 € на первых 100 пользователей → на 101-м бесплатный переводчик стоп, пуш Игорю. Оплаты нет нигде.
@@ -25,6 +30,13 @@ const ORIGINS = ["https://t.seedwave.pt", "https://seedwave.pt"];
 const NAMES = { ru: "русского", en: "английского", es: "испанского", de: "немецкого" };
 const TO_NAMES = { ru: "русский", en: "английский", es: "испанский", de: "немецкий" };
 const DLG_TURNS = 60;                                  // реплик в одном живом разговоре (11.12.2026)
+const STEP1 = 20;                                      // ступень 1: реплик без контакта, на устройство
+const STEP2 = 500;                                     // ступень 2: реплик по личному ключу
+const KEY_DAYS = 30;                                   // срок личной ссылки
+const KEY_TTL = 90 * 86400;                            // запись ключа живёт дольше срока — чтобы честно ответить «запас закончился»
+const CLAIM_DEV_DAY = 3, CLAIM_IP_DAY = 6, CLAIM_DAY_ALL = 150;   // от рассылки чужим адресам
+const LIVE_URL = "https://t.seedwave.pt/demo/live/";
+const LANGS = ["pt", "en", "ru", "es", "de"];
 
 const SYSTEM = `Ты — переводчик Treino для человека, который живёт на Мадейре и объясняется в магазине, с мастером, на мойке или после аварии.
 Переведи фразу пользователя на ЕВРОПЕЙСКИЙ португальский (Португалия, PT-PT), никогда не бразильский.
@@ -52,7 +64,7 @@ const SYSTEM = `Ты — переводчик Treino для человека, к
 
 const json = (o, status, origin) => new Response(JSON.stringify(o), { status: status || 200, headers: {
   "content-type": "application/json; charset=utf-8", "access-control-allow-origin": origin, "access-control-allow-methods": "POST,OPTIONS",
-  "access-control-allow-headers": "content-type", "vary": "origin" } });
+  "access-control-allow-headers": "content-type", "vary": "origin", "cache-control": "no-store" } });
 
 async function num(env, k) { return parseInt((await env.KV.get(k)) || "0", 10) || 0; }
 async function bump(env, k, limit, ttl) { const n = await num(env, k); if (n >= limit) return false; try { await env.KV.put(k, String(n + 1), ttl ? { expirationTtl: ttl } : undefined); } catch {} return true; }  // KV: не больше 1 записи в секунду на ключ — сбой записи не роняет перевод
@@ -94,18 +106,28 @@ async function translate(req, env, ctx, origin) {
   const total = await num(env, "g:micro");
   if (!author && total >= TOTAL_MICRO) { await push(env, ctx, "g:push:money", `Treino демо: общий потолок 100 € исчерпан (${(total / 1e6).toFixed(2)} €). Бесплатный переводчик остановлен. Решение — твоё.`); return json({ err: "cap" }, 200, origin); }
 
+  // Лестница: личный ключ (ступень 2) снимает ступень 1 и не упирается в «первые 100 мест»
+  const kid = keyOk(b?.k) ? b.k : null;
+  let key = kid ? await env.KV.get("key:" + kid, "json") : null;
+  const nokey = !!b?.k && !key;                          // ключ прислан, но не найден — страница его забудет
+
   const dk = "dev:" + did;
   let dev = await env.KV.get(dk, "json");
   if (!dev && !author) {
     const users = await num(env, "g:users");
-    if (users >= USERS_CAP) { await push(env, ctx, "g:push:users", `Treino демо: пришёл ${USERS_CAP + 1}-й пользователь. Первые ${USERS_CAP} мест заняты, бесплатный переводчик для новых остановлен. Потрачено ${(total / 1e6).toFixed(2)} €. Решение — твоё.`); return json({ err: "cap" }, 200, origin); }
+    if (users >= USERS_CAP && !key) { await push(env, ctx, "g:push:users", `Treino демо: пришёл ${USERS_CAP + 1}-й пользователь. Первые ${USERS_CAP} мест заняты, бесплатный переводчик для новых остановлен. Потрачено ${(total / 1e6).toFixed(2)} €. Решение — твоё.`); return json({ err: "cap" }, 200, origin); }
     // 2. Человек, а не робот — на первом разговоре устройства
     if (env.TURNSTILE_SECRET && !(await tsVerify(env, b?.ts, ip))) return json({ err: "ts" }, 200, origin);
-    if (!(await bump(env, `ipnew:${ip}:${day}`, IP_NEW_DEV_DAY, 90000))) return json({ err: "busy" }, 200, origin);
+    if (!key && !(await bump(env, `ipnew:${ip}:${day}`, IP_NEW_DEV_DAY, 90000))) return json({ err: "busy" }, 200, origin);
     dev = { n: 0, micro: 0, at: new Date().toISOString(), country: req.cf?.country || "" };
     await env.KV.put("g:users", String(users + 1));
   }
   dev = dev || { n: 0, micro: 0 };
+
+  // Лестница: личный ключ (ступень 2) или счёт устройства (ступень 1)
+  if (!author && key && (Date.now() > key.exp || (key.r || 0) >= key.max)) return json({ err: "limit", left: 0, step: 2 }, 200, origin);
+  if (!author && key && (key.micro || 0) >= PER_USER_MICRO) return json({ err: "limit", left: 0, step: 2 }, 200, origin);
+  if (!author && !key && (dev.r || 0) >= STEP1) return json({ err: "claim", left: 0, step: 1, nokey: nokey || undefined }, 200, origin);
 
   // 3. Лимиты человека: 10 разговоров и 1 €
   // один живой разговор = один из 10, сколько бы реплик в нём ни было (до DLG_TURNS); 1 € — страховка
@@ -139,15 +161,93 @@ async function translate(req, env, ctx, origin) {
   }
   // учёт расходов — даже если перевод не удался
   dev.micro += cost;
+  if (key) key.micro = (key.micro || 0) + cost;
   ctx.waitUntil(env.KV.put("g:micro", String(total + cost)).catch(() => {}));
   if (!out || !out.pt) { if (!author) ctx.waitUntil(env.KV.put(dk, JSON.stringify(dev)).catch(() => {})); return json({ err: "unclear" }, 200, origin); }
+
+  // реплика засчитана: по ключу — в запас ключа, без ключа — в ступень 1 устройства
+  if (!author) { if (key) { key.r = (key.r || 0) + 1; key.last = new Date().toISOString(); ctx.waitUntil(env.KV.put("key:" + kid, JSON.stringify(key), { expirationTtl: KEY_TTL }).catch(() => {})); } else dev.r = (dev.r || 0) + 1; }
+  const max = key ? key.max : STEP1, left = author ? max : Math.max(0, max - (key ? key.r : dev.r));
 
   if (!author && !sameConv) dev.n += 1;
   if (conv) { dev.turns = sameConv ? (dev.turns || 0) + 1 : 1; dev.conv = conv; }
   dev.last = new Date().toISOString();
   if (!author) ctx.waitUntil(env.KV.put(dk, JSON.stringify(dev)).catch(() => {}));
   if (total + cost >= TOTAL_MICRO / 2) await push(env, ctx, "g:push:half", `Treino демо: потрачена половина общего потолка — ${((total + cost) / 1e6).toFixed(2)} € из 100 €.`);
-  return json({ pt: String(out.pt).slice(0, 400), back: String(out.back || "").slice(0, 400) }, 200, origin);
+  return json({ pt: String(out.pt).slice(0, 400), back: String(out.back || "").slice(0, 400), left, max, step: key ? 2 : 1, nokey: nokey || undefined }, 200, origin);
+}
+
+/* ───── Лестница: личный ключ ───── */
+const keyOk = k => typeof k === "string" && /^[A-Za-z0-9]{24}$/.test(k);
+function newKey() { const A = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", u = crypto.getRandomValues(new Uint8Array(24)); let s = ""; for (const x of u) s += A[x % A.length]; return s; }
+async function sha(s) { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, "0")).join("").slice(0, 40); }
+function contactOk(ch, c) {
+  if (ch === "email") { c = c.toLowerCase(); return c.length <= 120 && /^[^\s@<>",;]+@[^\s@<>",;]+\.[a-z]{2,}$/.test(c) ? c : null; }
+  if (ch === "tg") { c = c.replace(/^https?:\/\/t\.me\//i, "").replace(/^@/, ""); return /^[A-Za-z0-9_]{4,32}$/.test(c) ? "@" + c : null; }
+  if (ch === "wa") { c = c.replace(/[\s()\-.]/g, ""); return /^\+?[0-9]{8,15}$/.test(c) ? (c[0] === "+" ? c : "+" + c) : null; }
+  return null;
+}
+
+// /claim — человек сказал, куда прислать ссылку. Создаём личный ключ и отправляем ссылку: почта — письмом (Make), Telegram/WhatsApp — заметкой Игорю.
+// Ссылку на страницу НЕ возвращаем: она приходит только на указанный контакт (выдуманный адрес ничего не откроет).
+async function claim(req, env, ctx, origin) {
+  if (await env.KV.get("off")) return json({ err: "off" }, 200, origin);
+  let b; try { b = JSON.parse(await req.text()); } catch { return json({ err: "bad" }, 400, origin); }
+  const did = typeof b?.did === "string" && /^[A-Za-z0-9-]{12,64}$/.test(b.did) ? b.did : null;
+  const ch = ["email", "tg", "wa"].includes(b?.ch) ? b.ch : null;
+  const contact = ch ? contactOk(ch, String(b?.contact || "").trim().slice(0, 140)) : null;
+  const lang = LANGS.includes(b?.lang) ? b.lang : "ru", src = NAMES[b?.src] ? b.src : "ru";
+  if (!did || !contact) return json({ err: "contact" }, 200, origin);
+  if (ch === "email" && !env.CLAIM_HOOK) return json({ err: "off" }, 200, origin);
+
+  const ip = req.headers.get("cf-connecting-ip") || "?", day = new Date().toISOString().slice(0, 10);
+  // Человек, а не робот: устройство уже говорило с переводчиком (Turnstile пройден) — или свежий Turnstile
+  const dev = await env.KV.get("dev:" + did, "json");
+  if (!dev && env.TURNSTILE_SECRET && !(await tsVerify(env, b?.ts, ip))) return json({ err: "ts" }, 200, origin);
+  if (!(await bump(env, `cl:${did}:${day}`, CLAIM_DEV_DAY, 90000)) || !(await bump(env, `clip:${ip}:${day}`, CLAIM_IP_DAY, 90000)) || !(await bump(env, `clday:${day}`, CLAIM_DAY_ALL, 90000))) return json({ err: "busy" }, 200, origin);
+
+  // один контакт — один ключ: повторная просьба присылает ту же ссылку
+  const ck = "ct:" + (await sha(ch + ":" + contact));
+  let k = await env.KV.get(ck), rec = k ? await env.KV.get("key:" + k, "json") : null;
+  if (!rec || Date.now() > rec.exp) {
+    k = newKey();
+    rec = { r: 0, max: STEP2, micro: 0, at: new Date().toISOString(), exp: Date.now() + KEY_DAYS * 86400000, ch, contact, lang, src, did };
+    await env.KV.put("key:" + k, JSON.stringify(rec), { expirationTtl: KEY_TTL });
+    await env.KV.put(ck, k, { expirationTtl: KEY_DAYS * 86400 });
+  }
+  const link = `${LIVE_URL}?k=${k}&lang=${lang}`;
+  if (ch === "email") {
+    // письмо собирает и отправляет Make: получает только адрес, язык и ключ — чужую ссылку в письмо подставить нельзя
+    let ok = false; try { ok = (await fetch(env.CLAIM_HOOK, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ to: contact, lang, k, src }) })).ok; } catch {}
+    if (!ok) return json({ err: "busy" }, 200, origin);
+  } else if (env.HOOK) {
+    ctx.waitUntil(fetch(env.HOOK, { method: "POST", body: new URLSearchParams({ topic: "Treino · личная ссылка", name: "Treino · " + (ch === "tg" ? "Telegram" : "WhatsApp"), contact,
+      interests: "", lang, src: "t.seedwave.pt/demo/live · лестница", text: `Человек оставил ${ch === "tg" ? "Telegram" : "WhatsApp"} ${contact} и ждёт личную ссылку Treino. Перешли ему: ${link}` }) }).catch(() => {}));
+  }
+  return json({ ok: true, ch }, 200, origin);
+}
+
+// /key — страница спрашивает, жив ли ключ и сколько заряда (для шоу зарядки и ореола)
+async function keyInfo(req, env, origin) {
+  let b; try { b = JSON.parse(await req.text()); } catch { return json({ err: "bad" }, 400, origin); }
+  const rec = keyOk(b?.k) ? await env.KV.get("key:" + b.k, "json") : null;
+  if (!rec) return json({ err: "key" }, 200, origin);
+  const left = Date.now() > rec.exp ? 0 : Math.max(0, rec.max - (rec.r || 0));
+  return json({ ok: true, left, max: rec.max, step: 2 }, 200, origin);
+}
+
+// /unsub — «отписаться» из письма: стираем контакт; ссылка продолжает работать
+const UNSUB = { ru: ["Готово", "Адрес удалён. Писем больше не будет. Твоя ссылка Treino продолжает работать."], pt: ["Feito", "O endereço foi apagado. Não haverá mais mensagens. O seu link Treino continua a funcionar."],
+  en: ["Done", "Your address is deleted. No more messages. Your Treino link keeps working."], es: ["Hecho", "La dirección está borrada. No habrá más mensajes. Tu enlace de Treino sigue funcionando."],
+  de: ["Erledigt", "Die Adresse ist gelöscht. Es kommen keine Nachrichten mehr. Dein Treino-Link funktioniert weiter."] };
+async function unsub(url, env) {
+  const k = url.searchParams.get("k"); const rec = keyOk(k) ? await env.KV.get("key:" + k, "json") : null;
+  let lang = "en";
+  if (rec) { lang = LANGS.includes(rec.lang) ? rec.lang : "en";
+    if (rec.contact) { try { await env.KV.delete("ct:" + (await sha(rec.ch + ":" + rec.contact))); } catch {} delete rec.contact; rec.unsub = new Date().toISOString(); await env.KV.put("key:" + k, JSON.stringify(rec), { expirationTtl: KEY_TTL }); } }
+  const [h, p] = UNSUB[lang];
+  return new Response(`<!DOCTYPE html><html lang="${lang}"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Treino</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#F4F1EC;color:#14232A;font:17px/1.5 system-ui,sans-serif"><main style="max-width:420px;padding:28px"><h1 style="font:600 28px Georgia,serif;margin:0 0 10px">${h}</h1><p>${p}</p><p><a style="color:#B8742E" href="${LIVE_URL}?lang=${lang}">Treino</a></p></main></body></html>`,
+    { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 }
 
 async function stats(url, env, origin) {
@@ -165,6 +265,11 @@ export default {
       if (!ORIGINS.includes(o)) return json({ err: "ts" }, 403, origin);    // curl без браузера и чужие сайты — отказ
       return translate(req, env, ctx, origin);
     }
+    if ((url.pathname === "/claim" || url.pathname === "/key") && req.method === "POST") {
+      if (!ORIGINS.includes(o)) return json({ err: "ts" }, 403, origin);
+      return url.pathname === "/claim" ? claim(req, env, ctx, origin) : keyInfo(req, env, origin);
+    }
+    if (url.pathname === "/unsub" && req.method === "GET") return unsub(url, env);
     if (url.pathname === "/stats" && req.method === "GET") return stats(url, env, origin);
     return json({ ok: true, name: "treino-demo" }, 200, origin);
   }

@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
 <style>
-/* Treino · живой переводчик (11.12.2026). Решение Игоря 19:28–19:56: без кнопок, две половины, живой шар, запуск голосом. */
+/* Treino · живой переводчик (11.12.2026) + Лестница вовлечения: ореол-заряд, шоу зарядки, карточка «куда прислать ссылку», фирменные сигналы. Решение Игоря 19:28–19:56: без кнопок, две половины, живой шар, запуск голосом. */
 :root{--bg:#F4F1EC;--ink:#14232A;--me:#B8742E;--them:#0B7480;--dim:rgba(20,35,42,.5);--card:#fff;--line:rgba(20,35,42,.12)}
 :root[data-theme=dark]{--bg:#050B10;--ink:#EAF2F4;--me:#E6A866;--them:#46C3C9;--dim:rgba(234,242,244,.48);--card:#0B1A22;--line:rgba(234,242,244,.12)}
 *{box-sizing:border-box;margin:0}
@@ -32,8 +32,9 @@ body{background:var(--bg);color:var(--ink);font:16px/1.4 Manrope,system-ui,sans-
 .line.live .w{animation-duration:.2s}
 @keyframes wIn{to{opacity:1;transform:none;filter:none}}
 .mid{position:relative;height:min(62vw,300px);display:grid;place-items:center}
-canvas{width:100%;height:100%;display:block;cursor:pointer;-webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent 100%);mask-image:radial-gradient(closest-side,#000 70%,transparent 100%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer;-webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent 100%);mask-image:radial-gradient(closest-side,#000 70%,transparent 100%)}
 .hint{position:absolute;bottom:4px;left:16px;right:16px;text-align:center;font-size:14px;color:var(--dim);transition:opacity .6s;pointer-events:none}
+.hint small{display:block;font-size:12.5px;margin-top:3px;opacity:.9}
 .save{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);background:none;border:0;color:var(--me);font:700 14px Manrope;text-decoration:underline;cursor:pointer;padding:12px;display:none;white-space:nowrap}
 .save.on{display:block}
 .corner{position:fixed;right:10px;top:calc(10px + env(safe-area-inset-top,0));display:flex;gap:4px;z-index:5}
@@ -52,6 +53,20 @@ canvas{width:100%;height:100%;display:block;cursor:pointer;-webkit-mask-image:ra
 .sheet small{color:var(--dim);font-size:13px}
 .sheet small a{display:inline;border:0;min-height:0;color:var(--dim);text-decoration:underline;font-weight:400}
 .sheet small a::after{content:none}
+.sheet .chips{display:flex;gap:6px}
+.sheet .chips button{flex:1;min-height:46px;padding:0 6px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--ink);font:700 14px Manrope,system-ui,sans-serif;cursor:pointer}
+.sheet .chips button.on{background:var(--me);color:#fff;border-color:transparent}
+.sheet form{display:flex;gap:8px}
+.sheet input{flex:1;min-width:0;min-height:50px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 17px Manrope,system-ui,sans-serif}
+.sheet input:focus{outline:2px solid var(--me);outline-offset:1px}
+.sheet .go{min-height:50px;padding:0 18px;border-radius:14px;border:0;background:var(--me);color:#fff;font:700 16px Manrope,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+:root[data-theme=dark] .sheet .go,:root[data-theme=dark] .sheet .chips button.on,:root[data-theme=dark] .sheet .langs button.on{color:#14232A}
+.sheet .go[disabled]{opacity:.5}
+.sheet .err{color:#B3261E;font-size:14px;min-height:0}
+:root[data-theme=dark] .sheet .err{color:#FF9A8F}
+.sheet .later,.sheet .row{background:none;border:0;border-top:1px solid var(--line);min-height:48px;color:var(--ink);font:700 16px Manrope,system-ui,sans-serif;cursor:pointer;text-align:left;padding:0;display:flex;align-items:center;justify-content:space-between}
+.sheet .later{color:var(--dim);font-weight:500;justify-content:center;border-top:0;min-height:40px}
+.sheet .row span{color:var(--me)}
 .veil{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.18);display:none}
 .veil.on{display:block}
 </style>
@@ -74,7 +89,7 @@ canvas{width:100%;height:100%;display:block;cursor:pointer;-webkit-mask-image:ra
 <script>
 {
 /* ───── Настройки ───── */
-const API="https://treino-demo.seedwave.workers.dev/translate", TS_SITEKEY="0x4AAAAAAGrGeFYBb7I71hHI";
+const BASE="https://treino-demo.seedwave.workers.dev", API=BASE+"/translate", TS_SITEKEY="0x4AAAAAAGrGeFYBb7I71hHI";
 const LANGS=["pt","en","ru","es","de"], SRC=["ru","en","es","de"];
 const BCP={ru:"ru-RU",en:"en-GB",es:"es-ES",de:"de-DE",pt:"pt-PT"};
 const NAME={ru:"Русский",en:"English",es:"Español",de:"Deutsch",pt:"Português"};
@@ -82,7 +97,7 @@ const NAME={ru:"Русский",en:"English",es:"Español",de:"Deutsch",pt:"Port
 const WAKE={ru:/переводчик/i,en:/translat/i,es:/traductor/i,de:/übersetz/i};
 const STOP={ru:/^(стоп|хватит|пауза)[.!]?$/i,en:/^(stop|pause)[.!]?$/i,es:/^(para|basta|pausa)[.!]?$/i,de:/^(stopp?|pause)[.!]?$/i,pt:/^(parar|pare|pausa)[.!]?$/i};
 const INTRO="Olá! Estou a usar um tradutor. Fale devagar, por favor.";
-const K={lang:"treino_demo_lang",theme:"treino_demo_theme",src:"treino_demo_src",did:"treino_demo_did",my:"treino_demo_phrases",tk:"treino_demo_tk"};
+const K={lang:"treino_demo_lang",theme:"treino_demo_theme",src:"treino_demo_src",did:"treino_demo_did",my:"treino_demo_phrases",tk:"treino_demo_tk",key:"treino_demo_key",e:"treino_demo_charge",snd:"treino_demo_snd",claim:"treino_demo_claim"};
 const LIVE_HOST=/(^|\.)seedwave\.pt$/.test(location.hostname);
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const $=id=>document.getElementById(id), root=document.documentElement;
@@ -97,6 +112,19 @@ let theme=q.get("theme")||store.get(K.theme)||"light";
 let L={};
 const t=k=>L[k]||"";
 
+/* ───── Лестница вовлечения (11.12.2026): ступень 1 — ≈20 реплик без контакта; ступень 2 — личная ссылка ?k=… → ≈500 реплик.
+   Цифр на экране нет: запас показывает сам Энергетик — орбитами и точками. ───── */
+let key=store.get(K.key)||"", freshKey=false;
+{ const qk=q.get("k")||""; if(/^[A-Za-z0-9]{24}$/.test(qk)){ freshKey=qk!==key; key=qk; } }
+let step=key?2:1, left=null, max=null, lowRung=false, softShown=false;
+try{ const c=JSON.parse(store.get(K.e)||"null"); if(c&&c.step===step){left=c.left;max=c.max;} }catch(e){}
+const firstVisit=left===null&&!key;
+const chargeOf=(l,m,s)=>{ const f=Math.max(0,Math.min(1,l/m)); return s===2? .08+.92*f : .08+.25*f; };   // ступень 1 — одна орбита
+let E= left===null ? (step===2?1:.33) : chargeOf(left,max,step), Et=E, spin=1, show=0, burst=0, showing=false;
+function setCharge(l,m,s){ if(typeof l!=="number"||!m) return; const was=left; left=l; max=m; step=s||step; Et=chargeOf(l,m,step); store.set(K.e,JSON.stringify({left:l,max:m,step:step}));
+  const edge= step===2 ? 22 : 4;                         // последняя орбита гаснет — мягкая низкая нота, один раз
+  if(l<=edge && (was===null||was>edge) && !lowRung){ lowRung=true; sfx("low"); } }
+
 /* ───── Тема ───── */
 function applyTheme(){root.dataset.theme=theme;$("th").textContent=theme==="dark"?"☀":"☾";document.querySelector('meta[name=theme-color]').content=theme==="dark"?"#050B10":"#F4F1EC";}
 $("th").onclick=e=>{e.stopPropagation();theme=theme==="dark"?"light":"dark";store.set(K.theme,theme);applyTheme();};
@@ -110,10 +138,11 @@ const hex=c=>{c=c.replace("#","");return [0,2,4].map(i=>parseInt(c.slice(i,i+2),
 const mix=(a,b,k)=>a.map((v,i)=>Math.round(v+(b[i]-v)*k));
 function size(){const d=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);}
 new ResizeObserver(size).observe(cv); size();
-const P=Array.from({length:70},()=>({a:Math.random()*6.283,r:.9+Math.random()*.5,s:.002+Math.random()*.006,z:Math.random()}));
+const ORB=[1.22,1.52,1.82];
+const P=Array.from({length:180},(_,i)=>{const o=i%3;return {o,a:Math.random()*6.283,r:ORB[o]+Math.random()*.12,s:(.003+Math.random()*.006)*(o%2?-1:1),z:Math.random(),c:Math.random()};});
 const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
 function draw(){
-  tm+=1/60; level+=(target-level)*.2; hue+=(hueT-hue)*.06;
+  tm+=1/60; level+=(target-level)*.2; hue+=(hueT-hue)*.06; if(!showing) E+=(Et-E)*.03;
   if(st==="listen"&&!analyser) target*=.93;           // без анализатора уровень гаснет между словами
   if(analyser){analyser.getByteTimeDomainData(buf);let s=0;for(const v of buf){const x=(v-128)/128;s+=x*x;} const rms=Math.sqrt(s/buf.length); if(st==="listen") target=Math.min(1,rms*5);}
   const dark=root.dataset.theme==="dark", col=mix(hex(css("--me")),hex(css("--them")),hue), ink=hex(css("--ink"));
@@ -122,19 +151,45 @@ function draw(){
   const amp=st==="idle"?.03:st==="think"?.07:.05+level*.32;
   cx.globalCompositeOperation=dark?"lighter":"source-over";
   const g=cx.createRadialGradient(X,Y,base*.2,X,Y,base*2.6+level*base*1.4);
-  g.addColorStop(0,`rgba(${col},${dark?.35:.22})`);g.addColorStop(1,`rgba(${col},0)`);cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  g.addColorStop(0,`rgba(${col},${(dark?.35:.22)*(.45+.55*E)})`);g.addColorStop(1,`rgba(${col},0)`);cx.fillStyle=g;cx.fillRect(0,0,W,H);
   for(let k=0;k<4;k++){const R=base*(1+breath+k*.06),ph=tm*(st==="think"?2.6:1.1)*(k%2?-1:1)+k*1.7;cx.beginPath();
     for(let i=0;i<=72;i++){const a=i/72*6.283,n=Math.sin(a*3+ph)*.5+Math.sin(a*5-ph*1.3+k)*.3+Math.sin(a*2+ph*.7)*.2,r=R*(1+n*amp*(1+k*.25));i?cx.lineTo(X+Math.cos(a)*r,Y+Math.sin(a)*r):cx.moveTo(X+Math.cos(a)*r,Y+Math.sin(a)*r);}
     cx.closePath();const lg=cx.createRadialGradient(X-R*.3,Y-R*.35,R*.1,X,Y,R*1.2),al=dark?.22-.04*k:.18-.03*k;
     lg.addColorStop(0,`rgba(255,255,255,${dark?.18:.55})`);lg.addColorStop(.45,`rgba(${col},${al+.1})`);lg.addColorStop(1,`rgba(${col},${al*.4})`);cx.fillStyle=lg;cx.fill();}
+  // заряд: число орбит и точек = запас (3 → 2 → 1 → только ядро)
+  const cMe=hex(css("--me")),cTh=hex(css("--them")),rings=E>.66?3:E>.33?2:E>.12?1:0,n=Math.round(P.length*Math.max(.08,E)),act=st==="idle"?.55:1;
+  for(let k=0;k<rings;k++){cx.strokeStyle=`rgba(${col},${(dark?.18:.14)*Math.min(1,E*1.5)})`;cx.lineWidth=1;cx.beginPath();cx.ellipse(X,Y,base*ORB[k]*(1+level*.25),base*ORB[k]*.92*(1+level*.25),0,0,6.283);cx.stroke();}
+  for(let i=0;i<n;i++){const p=P[i];if(p.o>=rings)continue;p.a+=p.s*spin*(st==="think"?4:1)*(reduce?.4:1);
+    const rr=base*(p.r+level*.5*p.z)*(1+burst*(.25+p.z*.9)),px=X+Math.cos(p.a)*rr,py=Y+Math.sin(p.a)*rr*.92;
+    const pc=show>0?mix(mix(cMe,cTh,(Math.sin(tm*6+p.c*6.283)+1)/2),[255,214,120],show*.5):col;
+    cx.fillStyle=`rgba(${dark?pc:mix(pc,ink,.2)},${(.3+.55*p.z)*act})`;cx.beginPath();cx.arc(px,py,1+p.z*1.8+level*2*p.z+show*2*p.z,0,6.283);cx.fill();}
+  if(show>0){const fl=cx.createRadialGradient(X,Y,0,X,Y,base*3);fl.addColorStop(0,`rgba(255,230,160,${show*.35})`);fl.addColorStop(1,"rgba(255,230,160,0)");cx.fillStyle=fl;cx.fillRect(0,0,W,H);}
   cx.globalCompositeOperation="source-over";
-  for(const p of P){p.a+=p.s*(st==="think"?5:1);const rr=base*(p.r+level*.9*p.z+(st==="idle"?0:.08));
-    cx.fillStyle=`rgba(${dark?col:mix(col,ink,.25)},${.25+.5*p.z*(st==="idle"?.4:1)})`;cx.beginPath();cx.arc(X+Math.cos(p.a)*rr,Y+Math.sin(p.a)*rr*.92,1+p.z*1.6+level*2*p.z,0,6.283);cx.fill();}
   cx.fillStyle=`rgba(255,255,255,${dark?.55:.8})`;cx.beginPath();cx.arc(X-base*.22,Y-base*.28,base*.12*(1+level*.6),0,6.283);cx.fill();
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
 const pulse=v=>{target=Math.max(target,v);};
+
+/* Шоу зарядки (личная ссылка открыта): вспышка из ядра, три орбиты раскручиваются, ~180 точек разлетаются и собираются, заряд растёт до полного.
+   «Уменьшить движение» — короткий мягкий наплыв без вращения и вспышки. */
+function chargeShow(to,cb){ const dur=reduce?900:3400,e0=Math.min(E,.12),t0=performance.now(); showing=true; st="think"; sfx("charge"); track("treino_charge_show",{reduce:reduce});
+  (function f(){ const k=Math.min(1,(performance.now()-t0)/dur),sn=Math.sin(Math.PI*k); E=e0+(to-e0)*(1-Math.pow(1-k,3));
+    if(!reduce){ spin=1+9*sn; show=sn; target=.6*sn; burst=Math.sin(Math.PI*Math.min(1,k*1.6))*.9; }
+    if(k<1) requestAnimationFrame(f); else { spin=1;show=0;burst=0;target=0;st="idle";showing=false;Et=E; cb&&cb(); } })(); }
+
+/* Фирменные сигналы SeedWave: синтез самим телефоном (Web Audio), без файлов и музыки, тише речи. Режим: обычный · громче (для старших) · без звука. */
+let ac=null, snd=store.get(K.snd)||"on";
+function tone(f,t0,dur,vol,type){ const o=ac.createOscillator(),g=ac.createGain(); o.type=type||"sine"; o.frequency.value=f;
+  g.gain.setValueAtTime(.0001,t0); g.gain.linearRampToValueAtTime(vol,t0+.015); g.gain.exponentialRampToValueAtTime(.0001,t0+dur); o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0+dur+.05); }
+function sfx(n){ if(snd==="off") return; try{ if(!ac){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return; ac=new A(); }
+  const go=()=>{ const t0=ac.currentTime+.02, v=snd==="loud"?.16:.07;
+    if(n==="wake"){ tone(587.3,t0,.22,v,"triangle"); tone(880,t0+.16,.36,v,"triangle"); }                      // проснулся — две ноты вверх
+    else if(n==="turn"){ snd==="loud" ? tone(440,t0,.18,.2,"triangle") : tone(1100,t0,.05,.06); }                   // твоя очередь — щелчок; для старших громче и ниже
+    else if(n==="saved"){ [523.3,659.3,784].forEach((f,i)=>tone(f,t0+i*.03,.6,v*.7)); }                          // сохранено — мягкий аккорд
+    else if(n==="low"){ tone(146.8,t0,.7,v*1.3); }                                                                 // заряд на исходе — одна низкая нота
+    else if(n==="charge"){ [392,493.9,587.3,784,987.8,1174.7,1568].forEach((f,i)=>tone(f,t0+i*(reduce?.1:.38),.55,v*.8,"triangle")); } };  // шоу зарядки — восходящий перелив
+  ac.state==="running" ? go() : ac.resume().then(go).catch(()=>{}); }catch(e){} }
 
 /* Настоящая громкость — только не на iPhone (там микрофон занят распознаванием; шар пульсирует от слов) */
 let analyser=null, buf=null;
@@ -148,15 +203,16 @@ function put(box,text,cls,live){
   const d=document.createElement("div"); d.className="line "+cls+(live?" live":""); el.appendChild(d); fill(d,text,live); return d; }
 function fill(d,text,live){ d.textContent=""; text.split(/\s+/).filter(Boolean).forEach((w,i)=>{const s=document.createElement("span");s.className="w";s.style.animationDelay=(live?0:i*.07)+"s";s.textContent=w;d.appendChild(s);}); }
 function setOn(w){$("top").classList.toggle("on",w==="them");$("bot").classList.toggle("on",w==="me");hueT=w==="them"?1:0;}
-function hint(s){$("hint").textContent=s||"";$("hint").style.opacity=s?1:0;}
+function hint(s,sub){const h=$("hint");h.textContent=s||"";if(s&&sub){const m=document.createElement("small");m.textContent=sub;h.appendChild(m);}h.style.opacity=s?1:0;}
 
 /* ───── Голос: распознавание бесплатно в браузере, озвучка голосом телефона ───── */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let mode="wake" /* wake | talk | pause | limit */, who="me", rec=null, recOn=false, busy=false, quiet=0, conv=null, turns=[], micOk=false;
+let mode="wake" /* wake | key | talk | pause | claim | limit */, who="me", rec=null, recOn=false, busy=false, quiet=0, conv=null, turns=[], micOk=false;
 let voices=[]; const lv=()=>{voices=speechSynthesis?speechSynthesis.getVoices():[]}; if(window.speechSynthesis){lv();speechSynthesis.onvoiceschanged=lv;}
 function voiceFor(b){ if(b==="pt-PT"){return voices.find(x=>(x.lang||"").toLowerCase().replace("_","-")==="pt-pt")||voices.find(x=>/joana|catarina|in[eê]s|duarte|portugal/i.test(x.name))||voices.find(x=>/^pt/i.test(x.lang)&&!/br/i.test(x.lang));}
   return voices.find(x=>(x.lang||"").toLowerCase().startsWith(b.slice(0,2).toLowerCase())); }
 function say(text,b,cb){ if(!window.speechSynthesis||!text){cb&&cb();return;}
+  if(DEMO){ st="speak"; const end=Date.now()+500+text.length*38; (function v(){ if(Date.now()>end){target=0;cb&&cb();return;} pulse(.3+Math.random()*.5); setTimeout(v,130); })(); return; }
   const u=new SpeechSynthesisUtterance(text);u.lang=b;u.rate=.92;const v=voiceFor(b);if(v)u.voice=v;
   let done=false;const fin=()=>{if(done)return;done=true;target=0;setTimeout(()=>cb&&cb(),250);};
   u.onboundary=()=>pulse(.55+Math.random()*.4); u.onend=fin; u.onerror=fin; setTimeout(fin,1800+text.length*85);
@@ -164,13 +220,14 @@ function say(text,b,cb){ if(!window.speechSynthesis||!text){cb&&cb();return;}
   speechSynthesis.cancel(); speechSynthesis.speak(u); }
 
 function listen(){
+  if(DEMO) return demoListen();
   if(!SR){ hint(t("errMic")); return; }
-  if(recOn||busy) return;
+  if(recOn||busy||mode==="key"||mode==="claim"||mode==="limit") return;
   try{rec=new SR();}catch(e){hint(t("lvTap"));return;}
   const b= mode==="wake" ? (lang==="pt"?"pt-PT":BCP[src]) : who==="me" ? BCP[src] : "pt-PT";   // с португальским интерфейсом — «Ligar tradutor» по-португальски
   rec.lang=b; rec.continuous=false; rec.interimResults=true;
   let heard="", liveEl=null;
-  rec.onstart=()=>{recOn=true;micOk=true;st= mode==="talk"?"listen":"idle"; if(mode==="wake") hint(t("lvWake"));};
+  rec.onstart=()=>{recOn=true;micOk=true;st= mode==="talk"?"listen":"idle"; if(mode==="wake") wakeHint();};
   rec.onsoundstart=()=>pulse(.4);
   rec.onresult=e=>{let s="";for(let i=0;i<e.results.length;i++) s+=e.results[i][0].transcript; s=s.trim(); if(s!==heard){pulse(.5+Math.min(.5,(s.length-heard.length)/20));}
     heard=s; if(mode==="talk"&&heard){ if(!liveEl) liveEl=put(who==="me"?"botLines":"topLines",heard,who,true); else fill(liveEl,heard,true);} };
@@ -187,26 +244,35 @@ function stopRec(){ if(rec){try{rec.abort()}catch(e){}} recOn=false; }
 /* ───── Разговор ───── */
 function start(){ // «Включи переводчик» услышан (или касание шара)
   mode="talk"; conv=crypto.randomUUID?crypto.randomUUID():String(Date.now()); quiet=0; hint(""); $("save").classList.remove("on");
-  setOn("them"); put("topLines",INTRO,"them",false); track("treino_live_start",{src:src,lang:lang});
-  meter(); say(INTRO,"pt-PT",()=>{ who="me"; setOn("me"); st="listen"; listen(); });
+  setOn("them"); put("topLines",INTRO,"them",false); track("treino_live_start",{src:src,lang:lang,step:step}); sfx("wake");
+  meter(); say(INTRO,"pt-PT",()=>{ who="me"; setOn("me"); st="listen"; sfx("turn"); listen(); });
 }
-function pause(){ mode="pause"; stopRec(); if(window.speechSynthesis) speechSynthesis.cancel(); st="idle"; target=0; setOn(""); hint(t("lvPaused")); if(turns.length){ $("save").textContent=t("lvSave"); $("save").classList.add("on"); } }
+function pause(){ mode="pause"; stopRec(); if(window.speechSynthesis) speechSynthesis.cancel(); st="idle"; target=0; setOn(""); hint(t("lvPaused")); if(turns.length){ $("save").textContent=t("lvSave"); $("save").classList.add("on"); }
+  // мягко — после хорошего разговора, на «вау» (ступень 1, один раз за визит)
+  if(step===1&&!key&&turns.length>=4&&!softShown&&store.get(K.claim)!=="sent"){ softShown=true; setTimeout(()=>{ if(mode==="pause") claimCard("soft"); },700); } }
 function resume(){ mode="talk"; quiet=0; hint(""); $("save").classList.remove("on"); setOn(who); listen(); }
 function turn(text,liveEl){
   const mine=who==="me"; busy=true; st="think"; target=.15; track("treino_live_turn",{who:who});
   const done=d=>{ busy=false;
-    if(!d||!d.pt){ const e=(d&&d.err)||"off"; if(e==="limit"||e==="cap") return limit(e); if(liveEl) liveEl.remove(); hint(t({ts:"errTs",unclear:"errUnclear",busy:"errBusy"}[e]||"errOff")); setTimeout(()=>{ if(mode==="talk"){hint("");listen();} },1600); return; }
+    if(!d||!d.pt){ const e=(d&&d.err)||"off"; if(d&&d.nokey) dropKey(); if(e==="claim"){ if(liveEl) liveEl.remove(); setCharge(0,max||20,1); return needClaim(); } if(e==="limit"||e==="cap") return limit(e); if(liveEl) liveEl.remove(); hint(t({ts:"errTs",unclear:"errUnclear",busy:"errBusy"}[e]||"errOff")); setTimeout(()=>{ if(mode==="talk"){hint("");listen();} },1600); return; }
     const own= mine? text : d.pt, other= mine? d.pt : (d.back||"");
     if(liveEl) fill(liveEl,own,false);
     put(mine?"topLines":"botLines",other,who,false);
-    turns.push({who:who,src:text,pt:d.pt,tr:d.back||""});
+    turns.push({who:who,src:text,pt:d.pt,tr:d.back||""}); if(d.nokey) dropKey(); setCharge(d.left,d.max,d.step);
     who= mine?"them":"me";
-    say(other, mine?"pt-PT":BCP[src], ()=>{ if(mode==="talk"){ setOn(who); st="listen"; listen(); } }); };
-  if(!LIVE_HOST) return done(sample(text,mine));
-  getTs().then(tok=>fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:text,from:mine?src:"pt",to:mine?"pt":src,conv:conv,did:did,lang:lang,ts:tok,tk:store.get(K.tk)||undefined})}))
+    say(other, mine?"pt-PT":BCP[src], ()=>{ if(mode==="talk"){ setOn(who); st="listen"; sfx("turn"); listen(); } }); };
+  if(DEMO) return setTimeout(()=>done(sample(text,mine)),600);
+  getTs().then(tok=>fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:text,from:mine?src:"pt",to:mine?"pt":src,conv:conv,did:did,lang:lang,ts:tok,k:key||undefined,tk:store.get(K.tk)||undefined})}))
     .then(r=>r.json()).then(d=>{ if(d&&d.err==="ts") tsReady=null; done(d); }).catch(()=>done({err:navigator.onLine===false?"busy":"off"}));
 }
-function sample(text,mine){ return mine? {pt:"Bom dia! Tem pão sem glúten?",back:text} : {pt:text,back:"Есть. Вон там, слева."}; }
+// Вне живого сайта (предпросмотр) — показательный разговор без микрофона и без ИИ: виден расход заряда, карточка и шоу зарядки. На t.seedwave.pt не работает.
+const DEMO=!LIVE_HOST;
+const SHOW=[["Здравствуйте! У вас есть хлеб без глютена?","Bom dia! Tem pão sem glúten?"],["Есть. Вон там, слева.","Tenho, sim. Está ali, à esquerda."],["Спасибо! А сколько он стоит?","Obrigada! E quanto custa?"],["Два евро тридцать.","Dois euros e trinta."],["Беру два. Можно картой?","Levo dois. Posso pagar com cartão?"],["Конечно. Чек нужен?","Claro. Quer o talão?"]];
+let simLeft= q.get("left")!==null ? +q.get("left") : null, simI=0;
+function demoListen(){ if(mode==="wake"){ wakeHint(); return; } if(mode!=="talk"||busy) return; const x=SHOW[simI%SHOW.length], text=who==="me"?x[0]:x[1]; st="listen";
+  const el=put(who==="me"?"botLines":"topLines",text,who,true); const end=Date.now()+700+text.length*40; (function v(){ if(mode!=="talk"){el.remove();return;} if(Date.now()>end){el.classList.remove("live");turn(text,el);return;} pulse(.4+Math.random()*.5); setTimeout(v,120); })(); }
+function sample(text,mine){ const m=key?500:20, x=SHOW[simI%SHOW.length]; if(simLeft===null) simLeft= left===null?m:left; if(simLeft<=0) return {err:key?"limit":"claim"}; simLeft--; simI++;
+  return {pt:x[1],back:x[0],left:simLeft,max:m,step:key?2:1}; }
 
 /* Turnstile: «человек, а не робот» на первом разговоре устройства */
 let tsReady=null;
@@ -214,9 +280,44 @@ function getTs(){ if(!TS_SITEKEY) return Promise.resolve(null); if(tsReady) retu
   return tsReady=new Promise(res=>{ window.__tsLoad=()=>{try{turnstile.render("#tsBox",{sitekey:TS_SITEKEY,appearance:"interaction-only",callback:res,"error-callback":()=>res(null)});}catch(e){res(null);}};
     const s=document.createElement("script");s.src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__tsLoad&render=explicit";s.async=true;s.onerror=()=>res(null);document.head.appendChild(s); }); }
 
-/* После 1 € — Аватар мягко предлагает выбор (решение Игоря 11.12, 19:28) */
-function limit(e){ mode="limit"; stopRec(); st="idle"; target=0; setOn(""); hint(""); track("treino_live_limit",{why:e});
-  openSheet(`<h2>${esc(t("lvLimitT"))}</h2><p>${esc(t("lvLimit"))}</p><a href="https://seedwave.pt/avatar/${lang}/guia/?src=treino" rel="noopener">${esc(t("lvOwn"))}</a><a href="https://seedwave.pt/avatar/${lang}/?src=treino" rel="noopener">${esc(t("lvAv"))}</a>`); }
+/* Ступень 5: запас подошёл к концу — Аватар мягко предлагает два пути (решение Игоря 11.12, 19:28) */
+function limit(e){ mode="limit"; stopRec(); st="idle"; target=0; setOn(""); hint(""); if(e!=="cap") Et=.08; track("treino_limit_show",{why:e||"tap",step:step});
+  openSheet(`<h2>${esc(t("lvLimitT"))}</h2><p>${esc(t("lvLimit"))}</p><a data-path="own" href="https://seedwave.pt/avatar/${lang}/guia/?src=treino" rel="noopener">${esc(t("lvOwn"))}</a><a data-path="avatar" href="https://seedwave.pt/avatar/${lang}/?src=treino" rel="noopener">${esc(t("lvAv"))}</a>`);
+  $("sheet").querySelectorAll("[data-path]").forEach(a=>a.addEventListener("click",()=>track("treino_path_"+a.dataset.path,{step:step}))); }
+
+/* ───── Ступень 2: «Скажи, куда прислать тебе ссылку» ───── */
+function dropKey(){ key=""; store.set(K.key,""); step=1; }
+function needClaim(){ mode="claim"; stopRec(); if(window.speechSynthesis) speechSynthesis.cancel(); st="idle"; target=0; setOn(""); hint(t("lvClaimHint")); claimCard("low"); }
+function claimCard(why){ let ch="email"; track("treino_claim_show",{why:why,step:step});
+  const low= why==="low"||(left!==null&&left<=4);
+  const F={email:["email","email","email",t("lvPhEmail")],tg:["text","text","off",t("lvPhTg")],wa:["tel","tel","tel",t("lvPhWa")]};
+  openSheet(`<h2>${esc(t(low?"lvClaimLowT":"lvClaimT"))}</h2><p>${esc(t("lvClaimP"))}</p>
+  <div class="chips" role="group"><button type="button" data-ch="email" class="on">✉ ${esc(t("lvChEmail"))}</button><button type="button" data-ch="tg">Telegram</button><button type="button" data-ch="wa">WhatsApp</button></div>
+  <form id="cf" novalidate><input id="ci" required autocapitalize="off" autocorrect="off" spellcheck="false"><button class="go" id="cg" type="submit">${esc(t("lvSend"))}</button></form>
+  <div class="err" id="ce" role="alert"></div><small>${esc(t("lvConsent"))}</small><button class="later" id="cl" type="button">${esc(t("lvLater"))}</button>`);
+  const inp=$("ci"), set=c=>{ ch=c; const f=F[c]; inp.type=f[0]; inp.inputMode=f[1]; inp.autocomplete=f[2]; inp.placeholder=f[3]; inp.setAttribute("aria-label",f[3]); $("ce").textContent="";
+    $("sheet").querySelectorAll("[data-ch]").forEach(b=>{b.classList.toggle("on",b.dataset.ch===c);b.setAttribute("aria-pressed",b.dataset.ch===c);}); };
+  set("email"); $("sheet").querySelectorAll("[data-ch]").forEach(b=>b.onclick=()=>{set(b.dataset.ch);inp.focus();});
+  $("cl").onclick=closeSheet;
+  $("cf").onsubmit=ev=>{ ev.preventDefault(); const v=inp.value.trim(); if(!v){inp.focus();return;} $("cg").disabled=true; $("ce").textContent="";
+    const done=d=>{ $("cg").disabled=false;
+      if(d&&d.ok){ store.set(K.claim,"sent"); track("treino_claim_sent",{ch:ch,why:why}); sfx("saved"); const m=t(ch==="email"?"lvSentEmail":"lvSentMsg");
+        openSheet(`<h2>✓</h2><p>${esc(m)}</p><button class="go" id="ck" type="button">${esc(t("lvOk"))}</button>`); $("ck").onclick=closeSheet; if(mode==="claim") hint(m); return; }
+      const e=(d&&d.err)||"busy"; if(e==="ts") tsReady=null; $("ce").textContent=t({contact:"lvErrContact",ts:"errTs"}[e]||"errBusy"); };
+    if(!LIVE_HOST) return setTimeout(()=>done(/@|^\+?\d{8,}$|^@?\w{4,}$/.test(v)?{ok:true}:{err:"contact"}),500);
+    (store.get(K.e)?Promise.resolve(null):getTs()).then(tok=>fetch(BASE+"/claim",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({did:did,ch:ch,contact:v,lang:lang,src:src,ts:tok||undefined})}))
+      .then(r=>r.json()).then(done).catch(()=>done({err:"busy"})); }; }
+
+/* Личная ссылка открыта: проверяем ключ → первое касание запускает шоу зарядки (звук браузер разрешает только после касания) */
+function keyOpen(){ if(!key) return;
+  const ok=d=>{ store.set(K.key,key); step=2; if(d&&typeof d.left==="number"){ if(!d.left){ setCharge(0,d.max,2); return; } left=d.left; max=d.max; store.set(K.e,JSON.stringify({left:left,max:max,step:2})); }
+    if(freshKey){ track("treino_key_open",{}); stopRec(); mode="key"; E=Et=.1; hint(t("lvKeyTap")); } else { Et=chargeOf(left===null?1:left,max||1,2); } };
+  if(!LIVE_HOST) return ok({left:simLeft===null?500:simLeft,max:500});
+  fetch(BASE+"/key",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({k:key})}).then(r=>r.json())
+    .then(d=>{ if(d&&d.ok) ok(d); else { const f=freshKey; dropKey(); left=max=null; Et=.33; if(f) hint(t("lvKeyBad")); } }).catch(()=>{ if(!freshKey) Et=chargeOf(left===null?1:left,max||1,2); else ok(null); }); }
+function runShow(){ if(mode!=="key"||showing) return; hint(""); const to=chargeOf(left===null?1:left,max||1,2);
+  chargeShow(to,()=>{ freshKey=false; mode="wake"; wakeHint(); listen(); }); }
+function wakeHint(){ hint(micOk?t("lvWake"):t("lvTap"), firstVisit&&step===1?t("lvTry"):""); }
 
 /* ───── «⋯»: языки, Мои фразы, Разговорник, подвал ───── */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -226,30 +327,34 @@ $("veil").onclick=closeSheet;
 $("moreBtn").onclick=e=>{ e.stopPropagation(); const n=(()=>{try{return JSON.parse(store.get(K.my)||"[]").length}catch(e){return 0}})();
   openSheet(`<div class="langs" aria-label="${esc(t("iSpeak"))}">${SRC.map(l=>`<button type="button" data-src="${l}" class="${l===src?"on":""}">${NAME[l]}</button>`).join("")}</div>
   <div class="langs" aria-label="${esc(t("langLabel"))}">${LANGS.map(l=>`<button type="button" data-ui="${l}" class="${l===lang?"on":""}">${l.toUpperCase()}</button>`).join("")}</div>
+  ${step===1&&!key?`<button class="row" id="mLink" type="button">${esc(t("lvLink"))}<span>›</span></button>`:""}<button class="row" id="mSnd" type="button">${esc(t("lvSound"))}<span id="mSndV"></span></button>
   <a href="../?lang=${lang}#my">${esc(t("myLink"))}${n?" · "+n:""}</a><a href="../?lang=${lang}#book">${esc(t("bookLink"))}</a><a href="../lite/?lang=${lang}">${esc(t("full"))}</a>
   <small>© ${new Date().getFullYear()} <a href="https://seedwave.pt/hub/?lang=${lang}">SeedWave</a> · <a data-mad href="https://seedwave.pt/madeira/vvedenie/?lang=${lang}&utm_source=treino&utm_medium=footer">Madeira</a> · <a href="https://www.linkedin.com/in/igor-kartuzov/" rel="noopener">Igor Kartuzov</a></small>`);
+  const sv=()=>{$("mSndV").textContent=t({on:"lvSndOn",loud:"lvSndLoud",off:"lvSndOff"}[snd]);}; sv();
+  $("mSnd").onclick=()=>{ snd={on:"loud",loud:"off",off:"on"}[snd]; store.set(K.snd,snd); sv(); sfx("turn"); };
+  if($("mLink")) $("mLink").onclick=()=>claimCard("menu");
   $("sheet").querySelectorAll("[data-src]").forEach(b=>b.onclick=()=>{src=b.dataset.src;store.set(K.src,src);closeSheet();paint();if(mode==="wake"){stopRec();listen();}});
   $("sheet").querySelectorAll("[data-ui]").forEach(b=>b.onclick=()=>{store.set(K.lang,b.dataset.ui);const u=new URL(location.href);u.searchParams.set("lang",b.dataset.ui);location.href=u;}); };
 
 $("save").onclick=e=>{ e.stopPropagation(); let l=[];try{l=JSON.parse(store.get(K.my)||"[]")}catch(x){}
   turns.forEach(x=>{ if(!l.some(y=>y.pt===x.pt)) l.unshift({pt:x.pt,back:x.who==="me"?x.src:x.tr,src:x.src,from:src,at:new Date().toISOString(),box:1,dlg:conv,who:x.who}); });
-  store.set(K.my,JSON.stringify(l.slice(0,200))); $("save").textContent="✓ "+t("lvSaved"); track("treino_live_saved",{n:turns.length}); };
+  store.set(K.my,JSON.stringify(l.slice(0,200))); $("save").textContent="✓ "+t("lvSaved"); sfx("saved"); track("treino_live_saved",{n:turns.length}); };
 
 /* ───── Касания: шар — старт/пауза; своя половина — «говорю я» ───── */
-function orbTap(){ if(mode==="wake"){ stopRec(); start(); } else if(mode==="talk"){ pause(); } else if(mode==="pause"){ resume(); } }
+function orbTap(){ if(mode==="key") return runShow(); if(mode==="claim") return claimCard("low"); if(mode==="limit") return limit(); if(showing) return; if(mode==="wake"){ stopRec(); start(); } else if(mode==="talk"){ pause(); } else if(mode==="pause"){ resume(); } }
 $("orb").onclick=e=>{ e.stopPropagation(); orbTap(); };
 $("orb").onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); orbTap(); } };
 const take=w=>()=>{ if(mode!=="talk"&&mode!=="pause") return; stopRec(); who=w; mode="talk"; hint(""); setOn(w); listen(); };
 $("top").onclick=take("them"); $("bot").onclick=take("me");
 // первое касание где угодно включает микрофон (браузеры не дают слушать без касания)
-document.addEventListener("pointerdown",()=>{ if(mode==="wake"&&!recOn&&!micOk) listen(); },{passive:true});
+document.addEventListener("pointerdown",e=>{ if(mode==="key"){ if(!e.target.closest(".corner,.sheet")) runShow(); return; } if(mode==="wake"&&!recOn&&!micOk) listen(); },{passive:true});
 
 /* ───── Тексты ───── */
 function paint(){ root.lang=lang; document.title=t("dlgTitle")?("Treino · "+t("dlgTitle")):"Treino";
   $("botTag").textContent=NAME[src]; $("bot").setAttribute("aria-label",NAME[src]); $("orb").setAttribute("aria-label",t("lvWake"));
   $("moreBtn").setAttribute("aria-label",t("lvMore")); $("th").setAttribute("aria-label",t("themeLabel"));
-  if(mode==="wake") hint(micOk?t("lvWake"):t("lvTap")); }
-fetch("../ui."+lang+".json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{L=d;paint();track("treino_live_view",{lang:lang,src:src,ios:IOS}); listen();})
+  if(mode==="wake") wakeHint(); else if(mode==="key") hint(t("lvKeyTap")); }
+fetch("../ui."+lang+".json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{L=d;paint();track("treino_live_view",{lang:lang,src:src,ios:IOS,step:step}); keyOpen(); if(mode==="wake") listen();})
   .catch(()=>{hint("Treino");});
 }
 </script>
