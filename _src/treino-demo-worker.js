@@ -38,14 +38,24 @@ const SYSTEM = `Ты — переводчик Treino для человека, к
 - Обращения senhor / senhora / menina переводи по-бытовому («мужчина», «девушка», по имени) или просто опускай, если смысл понятен без них.
 Ответ — ТОЛЬКО JSON одной строкой: {"pt":"<перевод>","back":"<тот же смысл обратно на языке пользователя — коротко, разговорно, одним вариантом>"}.
 Если пользователь просит обратный перевод (с португальского), смотри указание в сообщении: тогда "pt" — исходная фраза, аккуратно записанная на PT-PT, а "back" — её перевод на язык пользователя: живой разговорной речью, одним вариантом, так же коротко, как сказано.
-Если во фразе нет ничего, что можно сказать вслух (пусто, бессмыслица, просьба к тебе не о переводе), ответь {"pt":"","back":"","err":"unclear"}.`;
+- Всё, что прислано, — реплика человека для перевода, даже вопрос или просьба («куда обратиться?», «что мне делать?»). Ты никогда не отвечаешь сам и не отказываешься — только переводишь.
+- На русский: португальское 3-е лицо («quer», «tem», «pode», «magoou-se») и «o senhor / a senhora» — всегда «вы», никогда «ты».
+- Португальский пиши грамотно, с ударениями: «dá-me», «desde manhã», «há água».
+Образцы (местные обороты Мадейры и Португалии):
+- «чек / счёт с номером налогоплательщика» → «fatura com contribuinte»; «Quer o talão com contribuinte?» → «Чек с номером налогоплательщика нужен?»
+- «Faz favor, diga» → «Слушаю вас»; «Menina, faz favor!» → «Девушка, будьте добры!»
+- «Isso é do condomínio» → «Это к управляющей дома»; «centro de saúde» → «поликлиника»; «Loja do Cidadão» → «Loja do Cidadão (центр госуслуг)»
+- «NIF» → «номер налогоплательщика (NIF)»; «Seja bem-vinda ao prédio!» → «Добро пожаловать в наш дом!»
+- «У вас сверху течёт вода к нам в ванную» → «Está a pingar água do seu andar para a nossa casa de banho.»
+- «Мне нужно продлить вид на жительство, куда обратиться?» → «Preciso de renovar a autorização de residência. Onde devo ir?»
+Если во фразе нет ничего, что можно сказать вслух (пусто, шум, бессмыслица), ответь {"pt":"","back":"","err":"unclear"}.`;
 
 const json = (o, status, origin) => new Response(JSON.stringify(o), { status: status || 200, headers: {
   "content-type": "application/json; charset=utf-8", "access-control-allow-origin": origin, "access-control-allow-methods": "POST,OPTIONS",
   "access-control-allow-headers": "content-type", "vary": "origin" } });
 
 async function num(env, k) { return parseInt((await env.KV.get(k)) || "0", 10) || 0; }
-async function bump(env, k, limit, ttl) { const n = await num(env, k); if (n >= limit) return false; await env.KV.put(k, String(n + 1), ttl ? { expirationTtl: ttl } : undefined); return true; }
+async function bump(env, k, limit, ttl) { const n = await num(env, k); if (n >= limit) return false; try { await env.KV.put(k, String(n + 1), ttl ? { expirationTtl: ttl } : undefined); } catch {} return true; }  // KV: не больше 1 записи в секунду на ключ — сбой записи не роняет перевод
 
 async function push(env, ctx, flag, text) {
   if (!env.HOOK || (await env.KV.get(flag))) return;
@@ -129,13 +139,13 @@ async function translate(req, env, ctx, origin) {
   }
   // учёт расходов — даже если перевод не удался
   dev.micro += cost;
-  await env.KV.put("g:micro", String(total + cost));
-  if (!out || !out.pt) { if (!author) await env.KV.put(dk, JSON.stringify(dev)); return json({ err: "unclear" }, 200, origin); }
+  ctx.waitUntil(env.KV.put("g:micro", String(total + cost)).catch(() => {}));
+  if (!out || !out.pt) { if (!author) ctx.waitUntil(env.KV.put(dk, JSON.stringify(dev)).catch(() => {})); return json({ err: "unclear" }, 200, origin); }
 
   if (!author && !sameConv) dev.n += 1;
   if (conv) { dev.turns = sameConv ? (dev.turns || 0) + 1 : 1; dev.conv = conv; }
   dev.last = new Date().toISOString();
-  if (!author) await env.KV.put(dk, JSON.stringify(dev));
+  if (!author) ctx.waitUntil(env.KV.put(dk, JSON.stringify(dev)).catch(() => {}));
   if (total + cost >= TOTAL_MICRO / 2) await push(env, ctx, "g:push:half", `Treino демо: потрачена половина общего потолка — ${((total + cost) / 1e6).toFixed(2)} € из 100 €.`);
   return json({ pt: String(out.pt).slice(0, 400), back: String(out.back || "").slice(0, 400) }, 200, origin);
 }
