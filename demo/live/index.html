@@ -167,7 +167,7 @@ function listen(){
   if(!SR){ hint(t("errMic")); return; }
   if(recOn||busy) return;
   try{rec=new SR();}catch(e){hint(t("lvTap"));return;}
-  const b= mode==="wake"||who==="me" ? BCP[src] : "pt-PT";
+  const b= mode==="wake" ? (lang==="pt"?"pt-PT":BCP[src]) : who==="me" ? BCP[src] : "pt-PT";   // с португальским интерфейсом — «Ligar tradutor» по-португальски
   rec.lang=b; rec.continuous=false; rec.interimResults=true;
   let heard="", liveEl=null;
   rec.onstart=()=>{recOn=true;micOk=true;st= mode==="talk"?"listen":"idle"; if(mode==="wake") hint(t("lvWake"));};
@@ -176,7 +176,7 @@ function listen(){
     heard=s; if(mode==="talk"&&heard){ if(!liveEl) liveEl=put(who==="me"?"botLines":"topLines",heard,who,true); else fill(liveEl,heard,true);} };
   rec.onerror=e=>{ if(e.error==="not-allowed"||e.error==="service-not-allowed"){micOk=false;hint(t("lvTap"));} };
   rec.onend=()=>{ recOn=false;
-    if(mode==="wake"){ if(WAKE[src].test(heard)) start(); else if(micOk) setTimeout(listen,250); return; }
+    if(mode==="wake"){ if(WAKE[src].test(heard)||/tradutor|translat|traductor|übersetz|переводчик/i.test(heard)) start(); else if(micOk) setTimeout(listen,250); return; }
     if(mode!=="talk") return;
     if(heard){ quiet=0; if((STOP[who==="me"?src:"pt"]||/$^/).test(heard)){ liveEl&&liveEl.remove(); pause(); return; } if(liveEl) liveEl.classList.remove("live"); turn(heard,liveEl); }
     else if(++quiet<3) setTimeout(listen,150); else pause(); };
