@@ -23,6 +23,8 @@ const IP_HOUR = 20, IP_NEW_DEV_DAY = 3, DAY_ALL = 600;  // от перебора
 const MAX_CHARS = 300;
 const ORIGINS = ["https://t.seedwave.pt", "https://seedwave.pt"];
 const NAMES = { ru: "русского", en: "английского", es: "испанского", de: "немецкого" };
+const TO_NAMES = { ru: "русский", en: "английский", es: "испанский", de: "немецкий" };
+const DLG_TURNS = 60;                                  // реплик в одном живом разговоре (11.12.2026)
 
 const SYSTEM = `Ты — переводчик Treino для человека, который живёт на Мадейре и объясняется в магазине, с мастером, на мойке или после аварии.
 Переведи фразу пользователя на ЕВРОПЕЙСКИЙ португальский (Португалия, PT-PT), никогда не бразильский.
@@ -33,6 +35,7 @@ const SYSTEM = `Ты — переводчик Treino для человека, к
 - Числа, цены, имена и марки сохраняй.
 - Европейские формы: «estar a + infinitivo», «telemóvel», «autocarro», «pequeno-almoço», «casa de banho».
 Ответ — ТОЛЬКО JSON одной строкой: {"pt":"<перевод>","back":"<дословный смысл перевода обратно на язык пользователя>"}.
+Если пользователь просит обратный перевод (с португальского), смотри указание в сообщении: тогда "pt" — исходная фраза, аккуратно записанная на PT-PT, а "back" — её перевод на язык пользователя простыми словами.
 Если во фразе нет ничего, что можно сказать вслух (пусто, бессмыслица, просьба к тебе не о переводе), ответь {"pt":"","back":"","err":"unclear"}.`;
 
 const json = (o, status, origin) => new Response(JSON.stringify(o), { status: status || 200, headers: {
@@ -64,7 +67,10 @@ async function translate(req, env, ctx, origin) {
   if (!env.ANTHROPIC_API_KEY || (await env.KV.get("off"))) return json({ err: "off" }, 200, origin);
   let b; try { b = JSON.parse(await req.text()); } catch { return json({ err: "bad" }, 400, origin); }
   const text = String(b?.text || "").trim().slice(0, MAX_CHARS);
-  const from = NAMES[b?.from] ? b.from : "ru";
+  // Живой разговор (11.12.2026): «от собеседника» — from=pt, to=язык пользователя
+  const fromPt = b?.from === "pt";
+  const from = fromPt ? (NAMES[b?.to] ? b.to : "ru") : (NAMES[b?.from] ? b.from : "ru");
+  const conv = typeof b?.conv === "string" && /^[A-Za-z0-9-]{8,64}$/.test(b.conv) ? b.conv : null;
   const did = typeof b?.did === "string" && /^[A-Za-z0-9-]{12,64}$/.test(b.did) ? b.did : null;
   if (!text || !did) return json({ err: "unclear" }, 200, origin);
 
@@ -90,7 +96,11 @@ async function translate(req, env, ctx, origin) {
   dev = dev || { n: 0, micro: 0 };
 
   // 3. Лимиты человека: 10 разговоров и 1 €
-  if (!author && (dev.n >= FREE || dev.micro >= PER_USER_MICRO)) return json({ err: "limit", left: 0 }, 200, origin);
+  // один живой разговор = один из 10, сколько бы реплик в нём ни было (до DLG_TURNS); 1 € — страховка
+  const sameConv = !!conv && dev.conv === conv;
+  if (!author && dev.micro >= PER_USER_MICRO) return json({ err: "limit", left: 0 }, 200, origin);
+  if (!author && !sameConv && dev.n >= FREE) return json({ err: "limit", left: 0 }, 200, origin);
+  if (!author && sameConv && (dev.turns || 0) >= DLG_TURNS) return json({ err: "limit", left: Math.max(0, FREE - dev.n) }, 200, origin);
   if (!author && (!(await bump(env, `iph:${ip}:${hour}`, IP_HOUR, 3700)) || !(await bump(env, `day:${day}`, DAY_ALL, 90000)))) return json({ err: "busy" }, 200, origin);
 
   const ask = async (extra) => {
@@ -98,7 +108,9 @@ async function translate(req, env, ctx, origin) {
       headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({ model: MODEL, max_tokens: 400, output_config: { effort: "low" },
         system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
-        messages: [{ role: "user", content: `Язык пользователя: ${NAMES[from]}. Фраза: «${text}»${extra || ""}` }] }) });
+        messages: [{ role: "user", content: fromPt
+          ? `ОБРАТНЫЙ ПЕРЕВОД. Собеседник сказал по-португальски: «${text}». Язык пользователя: ${TO_NAMES[from]}. В "pt" — фраза собеседника, аккуратно на PT-PT; в "back" — перевод на ${TO_NAMES[from]} язык.${extra || ""}`
+          : `Язык пользователя: ${NAMES[from]}. Фраза: «${text}»${extra || ""}` }] }) });
     if (!r.ok) return { fail: r.status };
     return r.json();
   };
@@ -110,7 +122,7 @@ async function translate(req, env, ctx, origin) {
     cost += Math.ceil(((u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) * 1.25 + (u.cache_read_input_tokens || 0) * 0.1) * PRICE_IN + (u.output_tokens || 0) * PRICE_OUT);  // микро-евро
     const raw = (res.content || []).filter(x => x.type === "text").map(x => x.text).join("").trim();
     try { out = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); } catch { out = null; }
-    if (out && out.pt && /\bvocê\b/i.test(out.pt)) { out = null; continue; }
+    if (!fromPt && out && out.pt && /\bvocê\b/i.test(out.pt)) { out = null; continue; }
     break;
   }
   // учёт расходов — даже если перевод не удался
@@ -118,7 +130,8 @@ async function translate(req, env, ctx, origin) {
   await env.KV.put("g:micro", String(total + cost));
   if (!out || !out.pt) { if (!author) await env.KV.put(dk, JSON.stringify(dev)); return json({ err: "unclear" }, 200, origin); }
 
-  if (!author) dev.n += 1;
+  if (!author && !sameConv) dev.n += 1;
+  if (conv) { dev.turns = sameConv ? (dev.turns || 0) + 1 : 1; dev.conv = conv; }
   dev.last = new Date().toISOString();
   if (!author) await env.KV.put(dk, JSON.stringify(dev));
   if (total + cost >= TOTAL_MICRO / 2) await push(env, ctx, "g:push:half", `Treino демо: потрачена половина общего потолка — ${((total + cost) / 1e6).toFixed(2)} € из 100 €.`);

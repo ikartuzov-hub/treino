@@ -116,6 +116,32 @@ footer a{color:var(--dim);text-decoration:underline;padding:6px 2px;display:inli
 .sheet p{margin:0;font-size:14px;color:var(--dim)}
 @media (min-width:900px){.doors{grid-template-columns:repeat(3,1fr)} .wrap{max-width:640px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Живой разговор (11.12.2026) */
+.dlg{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0)}
+.dlg.on{display:flex}
+html.dlgon header,html.dlgon main,html.dlgon footer{visibility:hidden}
+.dbar{display:flex;align-items:center;gap:10px;padding-top:14px;padding-bottom:10px}
+.dbar b{flex:1;font-size:18px;font-weight:800}
+.dlog{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-top:6px;padding-bottom:12px}
+.dhint{color:var(--dim);font-size:15px;margin:4px 2px}
+.bub{max-width:88%;border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.bub small{font-size:12px;font-weight:700;opacity:.75}
+.bub .pt{font:600 22px/1.2 Spectral,Georgia,serif}
+.bub .tr{font-size:15px;opacity:.85}
+.bub.me{align-self:flex-end;background:var(--dark);color:var(--dark-ink)}
+.bub.them{align-self:flex-start;background:var(--surface);border:1px solid var(--line)}
+.bub.wait{opacity:.6}
+.dfoot{padding-top:10px;padding-bottom:calc(14px + env(safe-area-inset-bottom,0));display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line)}
+.turn{width:100%;min-height:92px;border:0;border-radius:20px;font-weight:800;font-size:19px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;position:relative;overflow:hidden}
+.turn.me{background:var(--accent);color:var(--accent-ink)}
+.turn.them{background:var(--dark);color:var(--dark-ink)}
+.turn small{font-size:14px;font-weight:700;opacity:.85}
+.turn.live::after{content:"";position:absolute;inset:0;border-radius:20px;animation:pulse 1.4s ease-out infinite}
+.drow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dtype{display:none;gap:8px}
+.dtype.on{display:flex}
+.dtype input{flex:1;min-width:0;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:16px Manrope,sans-serif;padding:0 12px;min-height:48px}
+button.tile{font:inherit;text-align:left;cursor:pointer;width:100%}
 /* Лайт (11.12.2026): на экране только переводчик, остальное — ссылками внизу */
 .litebox{display:none}
 html.lite [data-full]{display:none!important}
@@ -198,10 +224,10 @@ html.lite .litebox{display:block;margin-top:26px}
 
   <section data-full>
     <div class="tiles">
-      <div class="tile" aria-disabled="true">
+      <button class="tile" id="liveTile" type="button">
         <div class="top"><strong id="liveH"></strong><span class="tag" id="liveTag"></span></div>
         <p id="liveP"></p>
-      </div>
+      </button>
       <div class="tile" id="book">
         <div class="top"><strong id="bookH"></strong></div>
         <p id="bookP"></p>
@@ -216,7 +242,7 @@ html.lite .litebox{display:block;margin-top:26px}
     <nav class="llist">
       <a id="lMy" href="../#my"></a>
       <a id="lBook" href="../#book"></a>
-      <span id="lLive"></span>
+      <a id="lLive" href="#dialog"></a>
       <a id="lFull" href="../"></a>
     </nav>
     <div class="ldoors" id="lDoors"></div>
@@ -227,6 +253,17 @@ html.lite .litebox{display:block;margin-top:26px}
     <div class="doors" id="doors"></div>
   </section>
 </main>
+
+<section class="dlg" id="dlg" role="dialog" aria-labelledby="dlgH">
+  <div class="wrap dbar"><b id="dlgH"></b><button class="round" id="dlgClose" type="button" aria-label="×">✕</button></div>
+  <div class="wrap dlog" id="dlog" aria-live="polite"></div>
+  <div class="wrap dfoot">
+    <button class="turn me" id="turnBtn" type="button"><span id="turnLbl"></span><small id="turnSub"></small></button>
+    <div class="dtype" id="dType"><input id="dTxt" maxlength="300" aria-label="text"><button class="btn primary" id="dSend" type="button"></button></div>
+    <div class="drow"><button class="btn" id="swBtn" type="button"></button><button class="btn" id="stopBtn" type="button"></button></div>
+    <button class="linkbtn" id="dTypeBtn" type="button" style="justify-self:center"></button>
+  </div>
+</section>
 
 <footer>© <span id="yr"></span> <a id="fHub" href="https://seedwave.pt/hub/">SeedWave</a> · <a id="madLink" data-mad href="https://seedwave.pt/madeira/vvedenie/">Madeira</a> · <a href="https://www.linkedin.com/in/igor-kartuzov/" rel="noopener">Igor Kartuzov</a></footer>
 
@@ -311,7 +348,9 @@ function render(){
   $("leftOut").textContent=t("left").replace("{n}",Math.max(0,FREE-used()));
   $("privacy").textContent=t("privacy");
   $("myH").textContent=t("my"); renderMy();
-  $("liveH").textContent=t("live"); $("liveTag").textContent=t("soon"); $("liveP").textContent=t("liveSub");
+  $("liveH").textContent=t("dlgTitle"); $("liveTag").textContent="›"; $("liveP").textContent=t("dlgSub");
+  $("dlgH").textContent=t("dlgTitle"); $("swBtn").textContent=t("switchSpeaker"); $("stopBtn").textContent=t("stop"); $("dTypeBtn").textContent=t("typeHere"); $("dSend").textContent=t("send");
+  if(dlgOn) dlgPaint();
   $("bookH").textContent=t("book"); $("bookP").textContent=t("bookSub"); renderChips(); renderBook();
   $("moreH").textContent=t("more"); renderDoors(); renderLite();
   $("fab").setAttribute("aria-label",t("askAvatar")); $("helpH").textContent=t("helpTitle");
@@ -366,19 +405,21 @@ function getTs(){
   });
   return tsReady;
 }
+function callApi(o){
+  return getTs().then(function(tok){
+    return fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:o.text,from:o.from,to:o.to||"pt",conv:o.conv||undefined,did:did,lang:lang,ts:tok,tk:store.get(K.tk)||undefined})});
+  }).then(function(r){ return r.json(); }).then(function(d){ if(d&&d.err==="ts") tsReady=null; if(d&&typeof d.left==="number") store.set(K.used,String(FREE-d.left)); return d; });
+}
 function translate(text){
   msg(""); $("goBtn").disabled=true; $("goBtn").textContent=t("working");
   var done=function(){ $("goBtn").disabled=false; $("goBtn").textContent=t("translate"); };
   if(!LIVE_HOST){ done(); return show(sample(text), true); }   // предпросмотр вне seedwave.pt — без платных вызовов
-  getTs().then(function(tok){
-    return fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:text,from:src,did:did,lang:lang,ts:tok,tk:store.get(K.tk)||undefined})});
-  }).then(function(r){ return r.json(); }).then(function(d){
+  callApi({text:text,from:src,to:"pt"}).then(function(d){
     done();
-    if(d&&d.pt){ store.set(K.used,String(typeof d.left==="number"? FREE-d.left : used()+1)); show({pt:d.pt,back:d.back||"",src:text},false); return; }
+    if(d&&d.pt){ show({pt:d.pt,back:d.back||"",src:text},false); return; }
     var e=(d&&d.err)||"off";
     var map={limit:"errLimit",cap:"errCap",ts:"errTs",off:"errOff",unclear:"errUnclear",busy:"errBusy"};
     msg(t(map[e]||"errOff")); track("treino_demo_stop",{why:e});
-    if(e==="ts") tsReady=null;
   }).catch(function(){ done(); msg(navigator.onLine===false? t("errNet") : t("errOff")); });
 }
 /* Предпросмотр: подбираем фразу из разговорника, иначе — показательный пример с пометкой */
@@ -454,6 +495,87 @@ function renderDoors(){
     var v=(L.doors||{})[k]||[k,""]; var b=document.createElement("b"); b.textContent=v[0]; var s=document.createElement("span"); s.textContent=v[1]; a.appendChild(b); a.appendChild(s); box.appendChild(a); });
 }
 
+/* ───── Живой разговор: по очереди, сам переключает язык ───── */
+var dMsg="", dlgOn=false, who="me", turns=[], conv=null, dRec=null, dListening=false, dBusy=false, dPaused=false, silence=0;
+function dlgOpen(){
+  dlgOn=true; dMsg=""; turns=[]; conv=(crypto.randomUUID?crypto.randomUUID():String(Date.now())); who="me"; dPaused=false; silence=0;
+  $("dlg").classList.add("on"); document.documentElement.classList.add("dlgon"); $("fab").classList.add("hide"); document.body.style.overflow="hidden";
+  dlgPaint(); track("treino_dialog_open",{lite:LITE});
+  speak(t("dlgIntro"),1);          // собеседник слышит: «Я пользуюсь переводчиком, говорите медленно»
+  if(!SR){ $("dType").classList.add("on"); }
+}
+function dlgClose(){ dlgOn=false; dStop(); $("dlg").classList.remove("on"); document.documentElement.classList.remove("dlgon"); $("fab").classList.remove("hide"); document.body.style.overflow=""; if(location.hash==="#dialog") history.replaceState(null,"",location.pathname+location.search); }
+function dlgPaint(){
+  var log=$("dlog"); log.innerHTML="";
+  if(!turns.length){ var h=document.createElement("p"); h.className="dhint"; h.textContent=t("dlgHint"); log.appendChild(h); var h2=document.createElement("p"); h2.className="dhint"; h2.textContent=t("dlgEmpty"); log.appendChild(h2); }
+  turns.forEach(function(x){ var b=document.createElement("div"); b.className="bub "+x.who+(x.wait?" wait":"");
+    var sm=document.createElement("small"); sm.textContent= x.who==="me"? t("me") : t("them");
+    var pt=document.createElement("div"); pt.className="pt"; pt.lang="pt-PT"; pt.textContent= x.pt || "…";
+    var tr=document.createElement("div"); tr.className="tr"; tr.textContent= x.tr || x.src || "";
+    b.appendChild(sm); b.appendChild(pt); b.appendChild(tr); log.appendChild(b); });
+  if(turns.length && !dListening && !dBusy){ var sv=document.createElement("button"); sv.className="btn primary"; sv.type="button"; sv.textContent= turns.some(function(x){return x.saved;})? "✓ "+t("savedAll") : t("saveAll"); sv.onclick=dSaveAll; log.appendChild(sv); }
+  if(dMsg){ var em=document.createElement("p"); em.className="dhint"; em.style.color="var(--err)"; em.textContent=dMsg; log.appendChild(em); }
+  log.scrollTop=log.scrollHeight;
+  var tb=$("turnBtn"); tb.className="turn "+who+(dListening?" live":"");
+  $("turnLbl").textContent= dListening? (who==="me"? t("listening") : "A ouvir… pode falar") : dPaused? t("paused") : (who==="me"? t("turnMe") : "Fale, por favor");
+  $("turnSub").textContent= who==="me"? (NAMES[src]||"") : "português";
+}
+function dListen(){
+  if(!dlgOn||dBusy) return;
+  if(!SR){ $("dType").classList.add("on"); $("dTxt").focus(); return; }
+  try{ dRec=new SR(); }catch(e){ $("dType").classList.add("on"); return; }
+  dRec.lang= who==="me"? BCP[src] : "pt-PT"; dRec.continuous=false; dRec.interimResults=true;
+  var heard="";
+  dRec.onresult=function(e){ var s2=""; for(var i=0;i<e.results.length;i++) s2+=e.results[i][0].transcript; heard=s2.trim(); };
+  dRec.onerror=function(e){ if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture"){ dPaused=true; $("dType").classList.add("on"); dMsg=t("errMic"); } };
+  dRec.onend=function(){ dListening=false;
+    if(heard){ silence=0; dTurn(heard); }
+    else { silence++; if(silence<3&&dlgOn&&!dPaused) dListen(); else { dPaused=true; dlgPaint(); } } };
+  dListening=true; dPaused=false; dlgPaint();
+  try{ dRec.start(); }catch(e){ dListening=false; dPaused=true; dlgPaint(); }
+}
+function dStop(){ dPaused=true; if(dRec){ try{dRec.abort();}catch(e){} } dListening=false; if(window.speechSynthesis) speechSynthesis.cancel(); if(dlgOn) dlgPaint(); }
+function dTurn(text){
+  var mine= who==="me";
+  var row={who:who, src:text, wait:true}; turns.push(row); dBusy=true; dlgPaint();
+  track("treino_dialog_turn",{who:who});
+  var done=function(){ dBusy=false; row.wait=false; };
+  var go= LIVE_HOST ? callApi({text:text, from: mine? src : "pt", to: mine? "pt" : src, conv:conv}) : Promise.resolve(sampleTurn(text,mine));
+  go.then(function(d){
+    done();
+    if(!d||!d.pt){ turns.pop(); dMsg=(t({limit:"errLimit",cap:"errCap",ts:"errTs",off:"errOff",unclear:"errUnclear",busy:"errBusy"}[(d&&d.err)||"off"]||"errOff")); dPaused=true; dlgPaint(); return; }
+    dMsg="";
+    row.pt=d.pt; row.tr=d.back||"";
+    who= mine? "them" : "me";            // слово переходит к другому
+    dlgPaint();
+    var say= mine? d.pt : (d.back||"");
+    speakThen(say, mine? "pt-PT" : BCP[src], function(){ if(dlgOn&&!dPaused) dListen(); });
+  }).catch(function(){ done(); turns.pop(); dMsg=(navigator.onLine===false? t("errNet") : t("errOff")); dPaused=true; dlgPaint(); });
+}
+function sampleTurn(text,mine){ return mine? {pt:"Bom dia. Quanto custa este pão?", back:text} : {pt:text, back:"(пример) Добрый день. Один евро и двадцать."}; }
+function speakThen(text, bcp, cb){
+  if(!window.speechSynthesis||!text){ cb(); return; }
+  var u=new SpeechSynthesisUtterance(text); u.lang=bcp; u.rate=0.9;
+  var v= bcp==="pt-PT"? ptVoice() : voices.find(function(x){return (x.lang||"").toLowerCase().indexOf(bcp.slice(0,2).toLowerCase())===0;});
+  if(v) u.voice=v;
+  var fired=false, fin=function(){ if(!fired){ fired=true; setTimeout(cb,250); } };
+  u.onend=fin; u.onerror=fin; setTimeout(fin, 1500+text.length*90);   // страховка, если onend не пришёл
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+function dSaveAll(){
+  var l=myList(), n=0;
+  turns.forEach(function(x){ if(x.pt && !l.some(function(y){return y.pt===x.pt;})){ l.unshift({pt:x.pt, back:x.who==="me"? x.src : x.tr, src:x.src, from:src, at:new Date().toISOString(), box:1, dlg:conv, who:x.who}); n++; } x.saved=true; });
+  store.set(K.my,JSON.stringify(l.slice(0,200))); renderMy(); renderLite(); dlgPaint(); track("treino_dialog_saved",{n:n});
+}
+$("turnBtn").onclick=function(){ if(dListening){ if(dRec) try{dRec.stop();}catch(e){} return; } dPaused=false; silence=0; dListen(); };
+$("swBtn").onclick=function(){ if(dRec) try{dRec.abort();}catch(e){} dListening=false; who= who==="me"? "them":"me"; dPaused=true; dlgPaint(); };
+$("stopBtn").onclick=function(){ dStop(); track("treino_dialog_stop",{turns:turns.length}); };
+$("dTypeBtn").onclick=function(){ $("dType").classList.toggle("on"); $("dTxt").focus(); };
+$("dSend").onclick=function(){ var v=$("dTxt").value.trim(); if(!v) return; $("dTxt").value=""; dTurn(v); };
+$("dlgClose").onclick=dlgClose;
+$("liveTile").onclick=function(){ dlgOpen(); };
+$("lLive").onclick=function(e){ e.preventDefault(); dlgOpen(); };
+
 /* ───── Лайт: ссылки внизу ───── */
 function renderLite(){
   if(!LITE) return;
@@ -461,7 +583,7 @@ function renderLite(){
   $("linksH").textContent=t("links");
   var n=myList().length; $("lMy").textContent=""; $("lMy").appendChild(document.createTextNode(t("myLink"))); if(n){ var em=document.createElement("em"); em.textContent=n; $("lMy").appendChild(em); }
   $("lMy").href="../"+qs+"#my"; $("lBook").textContent=t("bookLink"); $("lBook").href="../"+qs+"#book";
-  $("lLive").textContent=t("live")+" · "+t("soon"); $("lFull").textContent=t("full"); $("lFull").href="../"+qs;
+  $("lLive").textContent=t("dlgTitle"); $("lFull").textContent=t("full"); $("lFull").href="../"+qs;
   var D={avatar:"https://seedwave.pt/avatar/"+lang+"/", quem:"https://seedwave.pt/quem/?lang="+lang, sos:"https://ajuda.seedwave.pt/sos/?lang="+lang};
   var box=$("lDoors"); box.innerHTML="";
   ["avatar","quem","sos"].forEach(function(k){ var a=document.createElement("a"); a.href=D[k]; a.rel="noopener"; a.textContent=((L.doors||{})[k]||[k])[0]; box.appendChild(a); });
@@ -472,7 +594,7 @@ function closeHelp(){ $("sheet").classList.remove("on"); $("fab").setAttribute("
 $("fab").onclick=function(e){ e.stopPropagation(); var on=$("sheet").classList.toggle("on"); this.setAttribute("aria-expanded",on); if(on) track("treino_demo_help",{}); };
 
 /* ───── Старт ───── */
-Promise.all([loadJSON("ui."+lang+".json"), loadJSON("phrases.json")]).then(function(a){ L=a[0]; PH=a[1]; render(); track("treino_demo_view",{lang:lang,lite:LITE}); if(location.hash){ var h=document.getElementById(location.hash.slice(1)); if(h) setTimeout(function(){ h.scrollIntoView(); if(location.hash==="#book"&&!sit){ sit="shop"; renderChips(); renderBook(); } },50); } })
+Promise.all([loadJSON("ui."+lang+".json"), loadJSON("phrases.json")]).then(function(a){ L=a[0]; PH=a[1]; render(); track("treino_demo_view",{lang:lang,lite:LITE}); if(location.hash==="#dialog"){ dlgOpen(); } else if(location.hash){ var h=document.getElementById(location.hash.slice(1)); if(h) setTimeout(function(){ h.scrollIntoView(); if(location.hash==="#book"&&!sit){ sit="shop"; renderChips(); renderBook(); } },50); } })
   .catch(function(){ document.body.insertAdjacentHTML("afterbegin","<p style='padding:18px'>Treino: нет связи. / Sem ligação.</p>"); });
 if("serviceWorker" in navigator && LIVE_HOST){ navigator.serviceWorker.register(BASE+"sw.js",{scope:BASE||"./"}).catch(function(){}); }
 })();
