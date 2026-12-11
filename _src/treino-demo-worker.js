@@ -99,8 +99,8 @@ async function translate(req, env, ctx, origin) {
   // один живой разговор = один из 10, сколько бы реплик в нём ни было (до DLG_TURNS); 1 € — страховка
   const sameConv = !!conv && dev.conv === conv;
   if (!author && dev.micro >= PER_USER_MICRO) return json({ err: "limit", left: 0 }, 200, origin);
-  if (!author && !sameConv && dev.n >= FREE) return json({ err: "limit", left: 0 }, 200, origin);
-  if (!author && sameConv && (dev.turns || 0) >= DLG_TURNS) return json({ err: "limit", left: Math.max(0, FREE - dev.n) }, 200, origin);
+  // 11.12.2026, 19:28 (Игорь): «10 разговоров» убраны — единственный предел 1 € на человека; 60 реплик — страховка от зацикливания
+  if (!author && sameConv && (dev.turns || 0) >= DLG_TURNS) return json({ err: "limit", left: 0 }, 200, origin);
   if (!author && (!(await bump(env, `iph:${ip}:${hour}`, IP_HOUR, 3700)) || !(await bump(env, `day:${day}`, DAY_ALL, 90000)))) return json({ err: "busy" }, 200, origin);
 
   const ask = async (extra) => {
@@ -135,7 +135,7 @@ async function translate(req, env, ctx, origin) {
   dev.last = new Date().toISOString();
   if (!author) await env.KV.put(dk, JSON.stringify(dev));
   if (total + cost >= TOTAL_MICRO / 2) await push(env, ctx, "g:push:half", `Treino демо: потрачена половина общего потолка — ${((total + cost) / 1e6).toFixed(2)} € из 100 €.`);
-  return json({ pt: String(out.pt).slice(0, 400), back: String(out.back || "").slice(0, 400), left: author ? FREE : Math.max(0, FREE - dev.n) }, 200, origin);
+  return json({ pt: String(out.pt).slice(0, 400), back: String(out.back || "").slice(0, 400) }, 200, origin);
 }
 
 async function stats(url, env, origin) {

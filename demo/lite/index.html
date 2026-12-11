@@ -345,7 +345,7 @@ function render(){
   $("cardLbl").textContent=t("showTo"); $("againBtn").textContent=t("again");
   $("previewNote").textContent=t("preview");
   if(last){ updateSave(); }
-  $("leftOut").textContent=t("left").replace("{n}",Math.max(0,FREE-used()));
+  $("leftOut").textContent="";
   $("privacy").textContent=t("privacy");
   $("myH").textContent=t("my"); renderMy();
   $("liveH").textContent=t("dlgTitle"); $("liveTag").textContent="›"; $("liveP").textContent=t("dlgSub");
@@ -433,7 +433,7 @@ function show(r, preview){
   last=r; $("previewNote").hidden=!preview;
   $("ptOut").textContent=r.pt; $("backOut").textContent=r.back? (t("meaning")+": "+r.back) : "";
   $("result").classList.add("on"); updateSave();
-  $("leftOut").textContent=t("left").replace("{n}",Math.max(0,FREE-used()));
+  $("leftOut").textContent="";
   $("result").scrollIntoView({behavior:"smooth",block:"start"});
   track("treino_demo_translated",{preview:!!preview,src:src});
   speak(r.pt,1);
