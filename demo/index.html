@@ -116,6 +116,17 @@ footer a{color:var(--dim);text-decoration:underline;padding:6px 2px;display:inli
 .sheet p{margin:0;font-size:14px;color:var(--dim)}
 @media (min-width:900px){.doors{grid-template-columns:repeat(3,1fr)} .wrap{max-width:640px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Лайт (11.12.2026): на экране только переводчик, остальное — ссылками внизу */
+.litebox{display:none}
+html.lite [data-full]{display:none!important}
+html.lite .litebox{display:block;margin-top:26px}
+.llist{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.llist a,.llist span{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:52px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:700;padding:0 2px}
+.llist a::after{content:"›";color:var(--accent-text);font-size:22px}
+.llist span{color:var(--dim);font-weight:600}
+.llist em{font-style:normal;font-size:13px;color:var(--accent-text);margin-left:auto}
+.ldoors{margin-top:14px;font-size:15px;color:var(--dim);display:flex;flex-wrap:wrap;gap:4px 14px}
+.ldoors a{color:var(--dim);padding:8px 0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 </head>
@@ -180,18 +191,18 @@ footer a{color:var(--dim);text-decoration:underline;padding:6px 2px;display:inli
   </div>
   <p class="privacy" id="privacy"></p>
 
-  <section id="mySec">
+  <section id="my" data-full>
     <h2 id="myH"></h2>
     <div class="tile"><div class="phr on" id="myList"></div></div>
   </section>
 
-  <section>
+  <section data-full>
     <div class="tiles">
       <div class="tile" aria-disabled="true">
         <div class="top"><strong id="liveH"></strong><span class="tag" id="liveTag"></span></div>
         <p id="liveP"></p>
       </div>
-      <div class="tile">
+      <div class="tile" id="book">
         <div class="top"><strong id="bookH"></strong></div>
         <p id="bookP"></p>
         <div class="chips" id="sitChips"></div>
@@ -200,7 +211,18 @@ footer a{color:var(--dim);text-decoration:underline;padding:6px 2px;display:inli
     </div>
   </section>
 
-  <section>
+  <section class="litebox" aria-labelledby="linksH">
+    <h2 id="linksH"></h2>
+    <nav class="llist">
+      <a id="lMy" href="../#my"></a>
+      <a id="lBook" href="../#book"></a>
+      <span id="lLive"></span>
+      <a id="lFull" href="../"></a>
+    </nav>
+    <div class="ldoors" id="lDoors"></div>
+  </section>
+
+  <section data-full>
     <h2 id="moreH"></h2>
     <div class="doors" id="doors"></div>
   </section>
@@ -228,6 +250,9 @@ var LANGS = ["pt","en","ru","es","de"];
 var NAMES = {pt:"Português",en:"English",ru:"Русский",es:"Español",de:"Deutsch"};
 var BCP = {ru:"ru-RU",en:"en-GB",es:"es-ES",de:"de-DE",pt:"pt-PT"};
 var K = {lang:"treino_demo_lang",theme:"treino_demo_theme",src:"treino_demo_src",did:"treino_demo_did",my:"treino_demo_phrases",used:"treino_demo_used",tk:"treino_demo_tk"};
+var LITE = /\/lite\/?$/.test(location.pathname) || new URLSearchParams(location.search).get("mode")==="lite";
+var BASE = /\/lite\/?$/.test(location.pathname) ? "../" : "";
+if(LITE) document.documentElement.classList.add("lite");
 var LIVE_HOST = /(^|\.)seedwave\.pt$/.test(location.hostname);
 var $ = function(id){return document.getElementById(id);};
 var store = {get:function(k){try{return localStorage.getItem(k);}catch(e){return null;}}, set:function(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
@@ -252,7 +277,7 @@ applyTheme();
 
 function loadJSON(path){
   if(window.__TREINO_INLINE && window.__TREINO_INLINE[path]) return Promise.resolve(window.__TREINO_INLINE[path]);
-  return fetch(path,{cache:"no-cache"}).then(function(r){ if(!r.ok) throw new Error(path); return r.json(); });
+  return fetch(BASE+path,{cache:"no-cache"}).then(function(r){ if(!r.ok) throw new Error(path); return r.json(); });
 }
 
 function buildLangMenu(){
@@ -288,7 +313,7 @@ function render(){
   $("myH").textContent=t("my"); renderMy();
   $("liveH").textContent=t("live"); $("liveTag").textContent=t("soon"); $("liveP").textContent=t("liveSub");
   $("bookH").textContent=t("book"); $("bookP").textContent=t("bookSub"); renderChips(); renderBook();
-  $("moreH").textContent=t("more"); renderDoors();
+  $("moreH").textContent=t("more"); renderDoors(); renderLite();
   $("fab").setAttribute("aria-label",t("askAvatar")); $("helpH").textContent=t("helpTitle");
   $("helpList").innerHTML=""; (L.help||[]).forEach(function(s){ var li=document.createElement("li"); li.textContent=s; $("helpList").appendChild(li); });
   $("helpMic").textContent=t("helpMic"); $("avatarLink").textContent=t("askAvatar");
@@ -392,7 +417,7 @@ function myList(){ try{ return JSON.parse(store.get(K.my)||"[]"); }catch(e){ ret
 function isSaved(pt){ return myList().some(function(x){return x.pt===pt;}); }
 function updateSave(){ var s=last&&isSaved(last.pt); $("saveBtn").textContent= s? "✓ "+t("saved") : t("save"); $("saveBtn").disabled=!!s; }
 $("saveBtn").onclick=function(){ if(!last) return; var l=myList(); if(!isSaved(last.pt)){ l.unshift({pt:last.pt,back:last.back,src:last.src,from:src,at:new Date().toISOString(),box:1}); store.set(K.my,JSON.stringify(l.slice(0,200))); }
-  updateSave(); renderMy(); track("treino_demo_saved",{n:l.length}); };
+  updateSave(); renderMy(); renderLite(); track("treino_demo_saved",{n:l.length,lite:LITE}); };
 function renderMy(){
   var box=$("myList"), l=myList(); box.innerHTML="";
   if(!l.length){ var p=document.createElement("p"); p.style.margin="0"; p.style.color="var(--dim)"; p.textContent=t("myEmpty"); box.appendChild(p); return; }
@@ -429,14 +454,27 @@ function renderDoors(){
     var v=(L.doors||{})[k]||[k,""]; var b=document.createElement("b"); b.textContent=v[0]; var s=document.createElement("span"); s.textContent=v[1]; a.appendChild(b); a.appendChild(s); box.appendChild(a); });
 }
 
+/* ───── Лайт: ссылки внизу ───── */
+function renderLite(){
+  if(!LITE) return;
+  var qs="?lang="+lang;
+  $("linksH").textContent=t("links");
+  var n=myList().length; $("lMy").textContent=""; $("lMy").appendChild(document.createTextNode(t("myLink"))); if(n){ var em=document.createElement("em"); em.textContent=n; $("lMy").appendChild(em); }
+  $("lMy").href="../"+qs+"#my"; $("lBook").textContent=t("bookLink"); $("lBook").href="../"+qs+"#book";
+  $("lLive").textContent=t("live")+" · "+t("soon"); $("lFull").textContent=t("full"); $("lFull").href="../"+qs;
+  var D={avatar:"https://seedwave.pt/avatar/"+lang+"/", quem:"https://seedwave.pt/quem/?lang="+lang, sos:"https://ajuda.seedwave.pt/sos/?lang="+lang};
+  var box=$("lDoors"); box.innerHTML="";
+  ["avatar","quem","sos"].forEach(function(k){ var a=document.createElement("a"); a.href=D[k]; a.rel="noopener"; a.textContent=((L.doors||{})[k]||[k])[0]; box.appendChild(a); });
+}
+
 /* ───── «?» справа внизу ───── */
 function closeHelp(){ $("sheet").classList.remove("on"); $("fab").setAttribute("aria-expanded","false"); }
 $("fab").onclick=function(e){ e.stopPropagation(); var on=$("sheet").classList.toggle("on"); this.setAttribute("aria-expanded",on); if(on) track("treino_demo_help",{}); };
 
 /* ───── Старт ───── */
-Promise.all([loadJSON("ui."+lang+".json"), loadJSON("phrases.json")]).then(function(a){ L=a[0]; PH=a[1]; render(); track("treino_demo_view",{lang:lang}); })
+Promise.all([loadJSON("ui."+lang+".json"), loadJSON("phrases.json")]).then(function(a){ L=a[0]; PH=a[1]; render(); track("treino_demo_view",{lang:lang,lite:LITE}); if(location.hash){ var h=document.getElementById(location.hash.slice(1)); if(h) setTimeout(function(){ h.scrollIntoView(); if(location.hash==="#book"&&!sit){ sit="shop"; renderChips(); renderBook(); } },50); } })
   .catch(function(){ document.body.insertAdjacentHTML("afterbegin","<p style='padding:18px'>Treino: нет связи. / Sem ligação.</p>"); });
-if("serviceWorker" in navigator && LIVE_HOST){ navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(function(){}); }
+if("serviceWorker" in navigator && LIVE_HOST){ navigator.serviceWorker.register(BASE+"sw.js",{scope:BASE||"./"}).catch(function(){}); }
 })();
 </script>
 <script defer src="https://seedwave.pt/nav/ph.js"></script>

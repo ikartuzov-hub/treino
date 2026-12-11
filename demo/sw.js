@@ -1,6 +1,6 @@
 /* Treino · Демо v1 — офлайн для разговорника и экрана. Перевод (сеть) не кэшируется. */
-const C = "treino-demo-v1-2026-12-11";
-const FILES = ["./", "./index.html", "./phrases.json", "./ui.pt.json", "./ui.en.json", "./ui.ru.json", "./ui.es.json", "./ui.de.json"];
+const C = "treino-demo-v2-2026-12-11";
+const FILES = ["./", "./index.html", "./lite/", "./lite/index.html", "./phrases.json", "./ui.pt.json", "./ui.en.json", "./ui.ru.json", "./ui.es.json", "./ui.de.json"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("treino-demo-") && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
