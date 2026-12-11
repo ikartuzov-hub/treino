@@ -92,5 +92,26 @@
  "dlgEmpty": "Sag den ersten Satz — ich übersetze ihn und gebe weiter.",
  "typeHere": "Schreiben statt sprechen",
  "send": "Senden",
- "dlgLeft": "Gespräch {n} von 10"
+ "dlgLeft": "Gespräch {n} von 10",
+ "lvWake": "Sag: „Übersetzer starten“",
+ "lvTap": "Tippe auf den Bildschirm — und sag „Übersetzer starten“",
+ "lvPaused": "Pause. Tippe auf den Kreis, um weiterzumachen",
+ "lvMine": "Deutsch",
+ "lvSave": "Gespräch zum Üben speichern",
+ "lvSaved": "Gespräch steht in „Meine Sätze“",
+ "lvWords": [
+  "übersetzer starten",
+  "starte den übersetzer",
+  "übersetzer"
+ ],
+ "lvStop": [
+  "stopp",
+  "stop",
+  "pause"
+ ],
+ "lvLimitT": "Du hast gesehen, wie es funktioniert",
+ "lvLimit": "Der kostenlose Teil ist vorbei. Zwei Wege führen weiter: deine eigene KI — mit unserer Anleitung, kostenlos; oder unser Avatar mit KI — er lässt deinen eigenen Avatar nach deinem Maß wachsen und bleibt danach sein Mentor: Neuigkeiten, neue Versionen, Wachstum mit dir.",
+ "lvOwn": "Eigene KI — Anleitung",
+ "lvAv": "Avatar mit KI",
+ "lvMore": "Mehr"
 }

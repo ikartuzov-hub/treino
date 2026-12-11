@@ -92,5 +92,27 @@
  "dlgEmpty": "Diga a primeira frase — eu traduzo e passo a vez.",
  "typeHere": "Escrever em vez de falar",
  "send": "Enviar",
- "dlgLeft": "Conversa {n} de 10"
+ "dlgLeft": "Conversa {n} de 10",
+ "lvWake": "Diga: «Ligar tradutor»",
+ "lvTap": "Toque no ecrã — e diga «Ligar tradutor»",
+ "lvPaused": "Pausa. Toque no círculo para continuar",
+ "lvMine": "Português",
+ "lvSave": "Guardar a conversa para treinar",
+ "lvSaved": "Conversa em «As minhas frases»",
+ "lvWords": [
+  "ligar tradutor",
+  "liga o tradutor",
+  "ligar o tradutor",
+  "tradutor"
+ ],
+ "lvStop": [
+  "parar",
+  "pare",
+  "pausa"
+ ],
+ "lvLimitT": "Já percebeu como funciona",
+ "lvLimit": "A parte gratuita terminou. A seguir há dois caminhos: a sua própria IA — com as nossas instruções, de graça; ou o nosso Avatar com IA — faz crescer o seu Avatar à sua medida e depois fica como mentor: novidades, novas versões, crescimento a par consigo.",
+ "lvOwn": "A sua IA — instruções",
+ "lvAv": "Avatar com IA",
+ "lvMore": "Mais"
 }

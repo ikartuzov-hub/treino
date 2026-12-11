@@ -92,5 +92,25 @@
  "dlgEmpty": "Say the first sentence — I’ll translate it and hand over.",
  "typeHere": "Type instead of speaking",
  "send": "Send",
- "dlgLeft": "Conversation {n} of 10"
+ "dlgLeft": "Conversation {n} of 10",
+ "lvWake": "Say: “Start translator”",
+ "lvTap": "Tap the screen — and say “Start translator”",
+ "lvPaused": "Paused. Tap the circle to carry on",
+ "lvMine": "English",
+ "lvSave": "Save the conversation to practise",
+ "lvSaved": "Conversation saved in “My phrases”",
+ "lvWords": [
+  "start translator",
+  "start the translator",
+  "translator"
+ ],
+ "lvStop": [
+  "stop",
+  "pause"
+ ],
+ "lvLimitT": "You’ve seen how it works",
+ "lvLimit": "The free part is over. Two ways on: your own AI — with our guide, for free; or our Avatar with AI — it grows your own Avatar around you and then stays on as its mentor: new features, new versions, growing with you.",
+ "lvOwn": "Your own AI — guide",
+ "lvAv": "Avatar with AI",
+ "lvMore": "More"
 }

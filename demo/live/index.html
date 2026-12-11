@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Treino · живой переводчик</title>
+<meta name="description" content="Treino: живой переводчик для разговора двоих. Скажи «Включи переводчик» — и говорите по очереди: русский и португальский (PT-PT) на экране и голосом.">
+<meta name="theme-color" content="#F4F1EC">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23f6ecdf'/%3E%3Cg fill='none' stroke='%23b07f4a' stroke-width='7' stroke-linecap='round'%3E%3Cpath d='M30 22 H70'/%3E%3Cpath d='M50 22 V66'/%3E%3Cpath d='M20 80 Q30 74 40 80 Q50 86 60 80 Q70 74 80 80'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/u/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Treino · живой переводчик (11.12.2026). Решение Игоря 19:28–19:56: без кнопок, две половины, живой шар, запуск голосом. */
+:root{--bg:#F4F1EC;--ink:#14232A;--me:#B8742E;--them:#0B7480;--dim:rgba(20,35,42,.5);--card:#fff;--line:rgba(20,35,42,.12)}
+:root[data-theme=dark]{--bg:#050B10;--ink:#EAF2F4;--me:#E6A866;--them:#46C3C9;--dim:rgba(234,242,244,.48);--card:#0B1A22;--line:rgba(234,242,244,.12)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Manrope,system-ui,sans-serif;transition:background .6s;-webkit-user-select:none;user-select:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.stage{position:fixed;inset:0;display:grid;grid-template-rows:1fr auto 1fr;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.half{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:22px 26px 14px;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.half.top{transform:rotate(180deg);padding-bottom:62px}
+.tag{position:absolute;top:18px;left:26px;font:700 12px/1 Manrope;letter-spacing:.18em;color:var(--dim);display:flex;gap:8px;align-items:center;text-transform:uppercase}
+.tag i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.4;transition:opacity .3s,transform .3s}
+.half.on .tag i{opacity:1;transform:scale(1.5)}
+.half.on.mine .tag{color:var(--me)} .half.on.their .tag{color:var(--them)}
+.line{font:500 clamp(24px,6.4vw,40px)/1.18 Spectral,Georgia,serif;letter-spacing:-.005em;transition:opacity .5s,font-size .5s}
+.line.old{font-size:clamp(16px,4vw,22px);opacity:.38}
+.line.me{color:var(--me)} .line.them{color:var(--them)}
+.line .w{display:inline-block;margin-right:.24em;opacity:0;transform:translateY(.25em);filter:blur(4px);animation:wIn .38s forwards}
+.line.live .w{animation-duration:.2s}
+@keyframes wIn{to{opacity:1;transform:none;filter:none}}
+.mid{position:relative;height:min(62vw,300px);display:grid;place-items:center}
+canvas{width:100%;height:100%;display:block;cursor:pointer;-webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent 100%);mask-image:radial-gradient(closest-side,#000 70%,transparent 100%)}
+.hint{position:absolute;bottom:4px;left:16px;right:16px;text-align:center;font-size:14px;color:var(--dim);transition:opacity .6s;pointer-events:none}
+.save{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);background:none;border:0;color:var(--me);font:700 14px Manrope;text-decoration:underline;cursor:pointer;padding:12px;display:none;white-space:nowrap}
+.save.on{display:block}
+.corner{position:fixed;right:10px;top:calc(10px + env(safe-area-inset-top,0));display:flex;gap:4px;z-index:5}
+.corner button{width:42px;height:42px;border-radius:50%;border:0;background:transparent;color:var(--dim);font:700 14px Manrope;cursor:pointer}
+.corner button:focus-visible,.save:focus-visible{outline:2px solid var(--me)}
+.sheet{position:fixed;inset:auto 12px calc(12px + env(safe-area-inset-bottom,0)) 12px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;z-index:10;display:none;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.25);max-width:520px;margin:0 auto;-webkit-user-select:text;user-select:text}
+.sheet.on{display:flex;animation:up .3s ease both}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.sheet h2{font:600 22px/1.2 Spectral,Georgia,serif}
+.sheet p{color:var(--dim);font-size:15px}
+.sheet a{display:flex;align-items:center;justify-content:space-between;min-height:48px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700}
+.sheet a::after{content:"›";color:var(--me);font-size:22px}
+.sheet .langs{display:flex;gap:6px;flex-wrap:wrap}
+.sheet .langs button{min-height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);font:700 13px Manrope;cursor:pointer}
+.sheet .langs button.on{background:var(--me);color:#fff;border-color:transparent}
+.sheet small{color:var(--dim);font-size:13px}
+.sheet small a{display:inline;border:0;min-height:0;color:var(--dim);text-decoration:underline;font-weight:400}
+.sheet small a::after{content:none}
+.veil{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.18);display:none}
+.veil.on{display:block}
+</style>
+</head>
+<body>
+<div class="corner"><button id="moreBtn" type="button" aria-label="Ещё">⋯</button><button id="th" type="button" aria-label="День или ночь">☾</button></div>
+<main class="stage">
+  <section class="half top their" id="top" aria-label="Português"><div class="tag"><i></i><span id="topTag">Português</span></div><div id="topLines" aria-live="polite"></div></section>
+  <div class="mid">
+    <canvas id="orb" role="button" tabindex="0" aria-label="Treino"></canvas>
+    <div class="hint" id="hint"></div>
+    <button class="save" id="save" type="button"></button>
+  </div>
+  <section class="half bot mine" id="bot" aria-label=""><div class="tag"><i></i><span id="botTag"></span></div><div id="botLines" aria-live="polite"></div></section>
+</main>
+<div class="veil" id="veil"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div id="tsBox" style="position:fixed;left:-9999px;top:0"></div>
+
+<script>
+{
+/* ───── Настройки ───── */
+const API="https://treino-demo.seedwave.workers.dev/translate", TS_SITEKEY="0x4AAAAAAGrGeFYBb7I71hHI";
+const LANGS=["pt","en","ru","es","de"], SRC=["ru","en","es","de"];
+const BCP={ru:"ru-RU",en:"en-GB",es:"es-ES",de:"de-DE",pt:"pt-PT"};
+const NAME={ru:"Русский",en:"English",es:"Español",de:"Deutsch",pt:"Português"};
+// Фраза запуска — на языке пользователя (решение Игоря 11.12, 19:30); этот язык — первый
+const WAKE={ru:/переводчик/i,en:/translat/i,es:/traductor/i,de:/übersetz/i};
+const STOP={ru:/^(стоп|хватит|пауза)[.!]?$/i,en:/^(stop|pause)[.!]?$/i,es:/^(para|basta|pausa)[.!]?$/i,de:/^(stopp?|pause)[.!]?$/i,pt:/^(parar|pare|pausa)[.!]?$/i};
+const INTRO="Olá! Estou a usar um tradutor. Fale devagar, por favor.";
+const K={lang:"treino_demo_lang",theme:"treino_demo_theme",src:"treino_demo_src",did:"treino_demo_did",my:"treino_demo_phrases",tk:"treino_demo_tk"};
+const LIVE_HOST=/(^|\.)seedwave\.pt$/.test(location.hostname);
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const $=id=>document.getElementById(id), root=document.documentElement;
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const q=new URLSearchParams(location.search);
+const track=(e,p)=>{try{window.swTrack?swTrack(e,p||{}):window.posthog&&posthog.capture(e,p||{})}catch(e){}};
+let lang=(q.get("lang")||store.get(K.lang)||(navigator.language||"ru").slice(0,2)).toLowerCase(); if(!LANGS.includes(lang)) lang="ru";
+let src=(q.get("pair")||"").split("-")[0]||store.get(K.src)||(SRC.includes(lang)?lang:"ru"); if(!SRC.includes(src)) src="ru";
+if(q.get("tk")) store.set(K.tk,q.get("tk"));
+let did=store.get(K.did); if(!did){did=crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now();store.set(K.did,did);}
+let theme=q.get("theme")||store.get(K.theme)||"light";
+let L={};
+const t=k=>L[k]||"";
+
+/* ───── Тема ───── */
+function applyTheme(){root.dataset.theme=theme;$("th").textContent=theme==="dark"?"☀":"☾";document.querySelector('meta[name=theme-color]').content=theme==="dark"?"#050B10":"#F4F1EC";}
+$("th").onclick=e=>{e.stopPropagation();theme=theme==="dark"?"light":"dark";store.set(K.theme,theme);applyTheme();};
+applyTheme();
+
+/* ───── Шар: рисует сам телефон, ничего не стоит ───── */
+const cv=$("orb"), cx=cv.getContext("2d");
+let W=0,H=0, st="idle", level=0, target=0, hue=0, hueT=0, tm=0;
+const css=n=>getComputedStyle(root).getPropertyValue(n).trim();
+const hex=c=>{c=c.replace("#","");return [0,2,4].map(i=>parseInt(c.slice(i,i+2),16));};
+const mix=(a,b,k)=>a.map((v,i)=>Math.round(v+(b[i]-v)*k));
+function size(){const d=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);}
+new ResizeObserver(size).observe(cv); size();
+const P=Array.from({length:70},()=>({a:Math.random()*6.283,r:.9+Math.random()*.5,s:.002+Math.random()*.006,z:Math.random()}));
+const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function draw(){
+  tm+=1/60; level+=(target-level)*.2; hue+=(hueT-hue)*.06;
+  if(st==="listen"&&!analyser) target*=.93;           // без анализатора уровень гаснет между словами
+  if(analyser){analyser.getByteTimeDomainData(buf);let s=0;for(const v of buf){const x=(v-128)/128;s+=x*x;} const rms=Math.sqrt(s/buf.length); if(st==="listen") target=Math.min(1,rms*5);}
+  const dark=root.dataset.theme==="dark", col=mix(hex(css("--me")),hex(css("--them")),hue), ink=hex(css("--ink"));
+  cx.clearRect(0,0,W,H);
+  const X=W/2,Y=H/2,base=Math.min(W,H)*.2,breath=reduce?0:Math.sin(tm*1.3)*.04;
+  const amp=st==="idle"?.03:st==="think"?.07:.05+level*.32;
+  cx.globalCompositeOperation=dark?"lighter":"source-over";
+  const g=cx.createRadialGradient(X,Y,base*.2,X,Y,base*2.6+level*base*1.4);
+  g.addColorStop(0,`rgba(${col},${dark?.35:.22})`);g.addColorStop(1,`rgba(${col},0)`);cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  for(let k=0;k<4;k++){const R=base*(1+breath+k*.06),ph=tm*(st==="think"?2.6:1.1)*(k%2?-1:1)+k*1.7;cx.beginPath();
+    for(let i=0;i<=72;i++){const a=i/72*6.283,n=Math.sin(a*3+ph)*.5+Math.sin(a*5-ph*1.3+k)*.3+Math.sin(a*2+ph*.7)*.2,r=R*(1+n*amp*(1+k*.25));i?cx.lineTo(X+Math.cos(a)*r,Y+Math.sin(a)*r):cx.moveTo(X+Math.cos(a)*r,Y+Math.sin(a)*r);}
+    cx.closePath();const lg=cx.createRadialGradient(X-R*.3,Y-R*.35,R*.1,X,Y,R*1.2),al=dark?.22-.04*k:.18-.03*k;
+    lg.addColorStop(0,`rgba(255,255,255,${dark?.18:.55})`);lg.addColorStop(.45,`rgba(${col},${al+.1})`);lg.addColorStop(1,`rgba(${col},${al*.4})`);cx.fillStyle=lg;cx.fill();}
+  cx.globalCompositeOperation="source-over";
+  for(const p of P){p.a+=p.s*(st==="think"?5:1);const rr=base*(p.r+level*.9*p.z+(st==="idle"?0:.08));
+    cx.fillStyle=`rgba(${dark?col:mix(col,ink,.25)},${.25+.5*p.z*(st==="idle"?.4:1)})`;cx.beginPath();cx.arc(X+Math.cos(p.a)*rr,Y+Math.sin(p.a)*rr*.92,1+p.z*1.6+level*2*p.z,0,6.283);cx.fill();}
+  cx.fillStyle=`rgba(255,255,255,${dark?.55:.8})`;cx.beginPath();cx.arc(X-base*.22,Y-base*.28,base*.12*(1+level*.6),0,6.283);cx.fill();
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+const pulse=v=>{target=Math.max(target,v);};
+
+/* Настоящая громкость — только не на iPhone (там микрофон занят распознаванием; шар пульсирует от слов) */
+let analyser=null, buf=null;
+async function meter(){ if(IOS||analyser||!navigator.mediaDevices) return;
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true}});const ac=new (window.AudioContext||window.webkitAudioContext)();
+    analyser=ac.createAnalyser();analyser.fftSize=512;buf=new Uint8Array(analyser.fftSize);ac.createMediaStreamSource(s).connect(analyser);}catch(e){} }
+
+/* ───── Строки: речь каждого — своим цветом, на языке читающего ───── */
+function put(box,text,cls,live){
+  const el=$(box); [...el.children].forEach(c=>c.classList.add("old")); while(el.children.length>2) el.firstChild.remove();
+  const d=document.createElement("div"); d.className="line "+cls+(live?" live":""); el.appendChild(d); fill(d,text,live); return d; }
+function fill(d,text,live){ d.textContent=""; text.split(/\s+/).filter(Boolean).forEach((w,i)=>{const s=document.createElement("span");s.className="w";s.style.animationDelay=(live?0:i*.07)+"s";s.textContent=w;d.appendChild(s);}); }
+function setOn(w){$("top").classList.toggle("on",w==="them");$("bot").classList.toggle("on",w==="me");hueT=w==="them"?1:0;}
+function hint(s){$("hint").textContent=s||"";$("hint").style.opacity=s?1:0;}
+
+/* ───── Голос: распознавание бесплатно в браузере, озвучка голосом телефона ───── */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let mode="wake" /* wake | talk | pause | limit */, who="me", rec=null, recOn=false, busy=false, quiet=0, conv=null, turns=[], micOk=false;
+let voices=[]; const lv=()=>{voices=speechSynthesis?speechSynthesis.getVoices():[]}; if(window.speechSynthesis){lv();speechSynthesis.onvoiceschanged=lv;}
+function voiceFor(b){ if(b==="pt-PT"){return voices.find(x=>(x.lang||"").toLowerCase().replace("_","-")==="pt-pt")||voices.find(x=>/joana|catarina|in[eê]s|duarte|portugal/i.test(x.name))||voices.find(x=>/^pt/i.test(x.lang)&&!/br/i.test(x.lang));}
+  return voices.find(x=>(x.lang||"").toLowerCase().startsWith(b.slice(0,2).toLowerCase())); }
+function say(text,b,cb){ if(!window.speechSynthesis||!text){cb&&cb();return;}
+  const u=new SpeechSynthesisUtterance(text);u.lang=b;u.rate=.92;const v=voiceFor(b);if(v)u.voice=v;
+  let done=false;const fin=()=>{if(done)return;done=true;target=0;setTimeout(()=>cb&&cb(),250);};
+  u.onboundary=()=>pulse(.55+Math.random()*.4); u.onend=fin; u.onerror=fin; setTimeout(fin,1800+text.length*85);
+  st="speak"; const tick=setInterval(()=>{if(done){clearInterval(tick);return;}pulse(.25+Math.random()*.35);},140);  // если слова не приходят
+  speechSynthesis.cancel(); speechSynthesis.speak(u); }
+
+function listen(){
+  if(!SR){ hint(t("errMic")); return; }
+  if(recOn||busy) return;
+  try{rec=new SR();}catch(e){hint(t("lvTap"));return;}
+  const b= mode==="wake"||who==="me" ? BCP[src] : "pt-PT";
+  rec.lang=b; rec.continuous=false; rec.interimResults=true;
+  let heard="", liveEl=null;
+  rec.onstart=()=>{recOn=true;micOk=true;st= mode==="talk"?"listen":"idle"; if(mode==="wake") hint(t("lvWake"));};
+  rec.onsoundstart=()=>pulse(.4);
+  rec.onresult=e=>{let s="";for(let i=0;i<e.results.length;i++) s+=e.results[i][0].transcript; s=s.trim(); if(s!==heard){pulse(.5+Math.min(.5,(s.length-heard.length)/20));}
+    heard=s; if(mode==="talk"&&heard){ if(!liveEl) liveEl=put(who==="me"?"botLines":"topLines",heard,who,true); else fill(liveEl,heard,true);} };
+  rec.onerror=e=>{ if(e.error==="not-allowed"||e.error==="service-not-allowed"){micOk=false;hint(t("lvTap"));} };
+  rec.onend=()=>{ recOn=false;
+    if(mode==="wake"){ if(WAKE[src].test(heard)) start(); else if(micOk) setTimeout(listen,250); return; }
+    if(mode!=="talk") return;
+    if(heard){ quiet=0; if((STOP[who==="me"?src:"pt"]||/$^/).test(heard)){ liveEl&&liveEl.remove(); pause(); return; } if(liveEl) liveEl.classList.remove("live"); turn(heard,liveEl); }
+    else if(++quiet<3) setTimeout(listen,150); else pause(); };
+  try{rec.start();}catch(e){ hint(t("lvTap")); }
+}
+function stopRec(){ if(rec){try{rec.abort()}catch(e){}} recOn=false; }
+
+/* ───── Разговор ───── */
+function start(){ // «Включи переводчик» услышан (или касание шара)
+  mode="talk"; conv=crypto.randomUUID?crypto.randomUUID():String(Date.now()); quiet=0; hint(""); $("save").classList.remove("on");
+  setOn("them"); put("topLines",INTRO,"them",false); track("treino_live_start",{src:src,lang:lang});
+  meter(); say(INTRO,"pt-PT",()=>{ who="me"; setOn("me"); st="listen"; listen(); });
+}
+function pause(){ mode="pause"; stopRec(); if(window.speechSynthesis) speechSynthesis.cancel(); st="idle"; target=0; setOn(""); hint(t("lvPaused")); if(turns.length){ $("save").textContent=t("lvSave"); $("save").classList.add("on"); } }
+function resume(){ mode="talk"; quiet=0; hint(""); $("save").classList.remove("on"); setOn(who); listen(); }
+function turn(text,liveEl){
+  const mine=who==="me"; busy=true; st="think"; target=.15; track("treino_live_turn",{who:who});
+  const done=d=>{ busy=false;
+    if(!d||!d.pt){ const e=(d&&d.err)||"off"; if(e==="limit"||e==="cap") return limit(e); if(liveEl) liveEl.remove(); hint(t({ts:"errTs",unclear:"errUnclear",busy:"errBusy"}[e]||"errOff")); setTimeout(()=>{ if(mode==="talk"){hint("");listen();} },1600); return; }
+    const own= mine? text : d.pt, other= mine? d.pt : (d.back||"");
+    if(liveEl) fill(liveEl,own,false);
+    put(mine?"topLines":"botLines",other,who,false);
+    turns.push({who:who,src:text,pt:d.pt,tr:d.back||""});
+    who= mine?"them":"me";
+    say(other, mine?"pt-PT":BCP[src], ()=>{ if(mode==="talk"){ setOn(who); st="listen"; listen(); } }); };
+  if(!LIVE_HOST) return done(sample(text,mine));
+  getTs().then(tok=>fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:text,from:mine?src:"pt",to:mine?"pt":src,conv:conv,did:did,lang:lang,ts:tok,tk:store.get(K.tk)||undefined})}))
+    .then(r=>r.json()).then(d=>{ if(d&&d.err==="ts") tsReady=null; done(d); }).catch(()=>done({err:navigator.onLine===false?"busy":"off"}));
+}
+function sample(text,mine){ return mine? {pt:"Bom dia! Tem pão sem glúten?",back:text} : {pt:text,back:"Есть. Вон там, слева."}; }
+
+/* Turnstile: «человек, а не робот» на первом разговоре устройства */
+let tsReady=null;
+function getTs(){ if(!TS_SITEKEY) return Promise.resolve(null); if(tsReady) return tsReady;
+  return tsReady=new Promise(res=>{ window.__tsLoad=()=>{try{turnstile.render("#tsBox",{sitekey:TS_SITEKEY,appearance:"interaction-only",callback:res,"error-callback":()=>res(null)});}catch(e){res(null);}};
+    const s=document.createElement("script");s.src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__tsLoad&render=explicit";s.async=true;s.onerror=()=>res(null);document.head.appendChild(s); }); }
+
+/* После 1 € — Аватар мягко предлагает выбор (решение Игоря 11.12, 19:28) */
+function limit(e){ mode="limit"; stopRec(); st="idle"; target=0; setOn(""); hint(""); track("treino_live_limit",{why:e});
+  openSheet(`<h2>${esc(t("lvLimitT"))}</h2><p>${esc(t("lvLimit"))}</p><a href="https://seedwave.pt/avatar/${lang}/guia/?src=treino" rel="noopener">${esc(t("lvOwn"))}</a><a href="https://seedwave.pt/avatar/${lang}/?src=treino" rel="noopener">${esc(t("lvAv"))}</a>`); }
+
+/* ───── «⋯»: языки, Мои фразы, Разговорник, подвал ───── */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function openSheet(html){ $("sheet").innerHTML=html; $("sheet").classList.add("on"); $("veil").classList.add("on"); }
+function closeSheet(){ $("sheet").classList.remove("on"); $("veil").classList.remove("on"); }
+$("veil").onclick=closeSheet;
+$("moreBtn").onclick=e=>{ e.stopPropagation(); const n=(()=>{try{return JSON.parse(store.get(K.my)||"[]").length}catch(e){return 0}})();
+  openSheet(`<div class="langs" aria-label="${esc(t("iSpeak"))}">${SRC.map(l=>`<button type="button" data-src="${l}" class="${l===src?"on":""}">${NAME[l]}</button>`).join("")}</div>
+  <div class="langs" aria-label="${esc(t("langLabel"))}">${LANGS.map(l=>`<button type="button" data-ui="${l}" class="${l===lang?"on":""}">${l.toUpperCase()}</button>`).join("")}</div>
+  <a href="../?lang=${lang}#my">${esc(t("myLink"))}${n?" · "+n:""}</a><a href="../?lang=${lang}#book">${esc(t("bookLink"))}</a><a href="../lite/?lang=${lang}">${esc(t("full"))}</a>
+  <small>© ${new Date().getFullYear()} <a href="https://seedwave.pt/hub/?lang=${lang}">SeedWave</a> · <a data-mad href="https://seedwave.pt/madeira/vvedenie/?lang=${lang}&utm_source=treino&utm_medium=footer">Madeira</a> · <a href="https://www.linkedin.com/in/igor-kartuzov/" rel="noopener">Igor Kartuzov</a></small>`);
+  $("sheet").querySelectorAll("[data-src]").forEach(b=>b.onclick=()=>{src=b.dataset.src;store.set(K.src,src);closeSheet();paint();if(mode==="wake"){stopRec();listen();}});
+  $("sheet").querySelectorAll("[data-ui]").forEach(b=>b.onclick=()=>{store.set(K.lang,b.dataset.ui);const u=new URL(location.href);u.searchParams.set("lang",b.dataset.ui);location.href=u;}); };
+
+$("save").onclick=e=>{ e.stopPropagation(); let l=[];try{l=JSON.parse(store.get(K.my)||"[]")}catch(x){}
+  turns.forEach(x=>{ if(!l.some(y=>y.pt===x.pt)) l.unshift({pt:x.pt,back:x.who==="me"?x.src:x.tr,src:x.src,from:src,at:new Date().toISOString(),box:1,dlg:conv,who:x.who}); });
+  store.set(K.my,JSON.stringify(l.slice(0,200))); $("save").textContent="✓ "+t("lvSaved"); track("treino_live_saved",{n:turns.length}); };
+
+/* ───── Касания: шар — старт/пауза; своя половина — «говорю я» ───── */
+function orbTap(){ if(mode==="wake"){ stopRec(); start(); } else if(mode==="talk"){ pause(); } else if(mode==="pause"){ resume(); } }
+$("orb").onclick=e=>{ e.stopPropagation(); orbTap(); };
+$("orb").onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); orbTap(); } };
+const take=w=>()=>{ if(mode!=="talk"&&mode!=="pause") return; stopRec(); who=w; mode="talk"; hint(""); setOn(w); listen(); };
+$("top").onclick=take("them"); $("bot").onclick=take("me");
+// первое касание где угодно включает микрофон (браузеры не дают слушать без касания)
+document.addEventListener("pointerdown",()=>{ if(mode==="wake"&&!recOn&&!micOk) listen(); },{passive:true});
+
+/* ───── Тексты ───── */
+function paint(){ root.lang=lang; document.title=t("dlgTitle")?("Treino · "+t("dlgTitle")):"Treino";
+  $("botTag").textContent=NAME[src]; $("bot").setAttribute("aria-label",NAME[src]); $("orb").setAttribute("aria-label",t("lvWake"));
+  $("moreBtn").setAttribute("aria-label",t("lvMore")); $("th").setAttribute("aria-label",t("themeLabel"));
+  if(mode==="wake") hint(micOk?t("lvWake"):t("lvTap")); }
+fetch("../ui."+lang+".json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{L=d;paint();track("treino_live_view",{lang:lang,src:src,ios:IOS}); listen();})
+  .catch(()=>{hint("Treino");});
+}
+</script>
+<script defer src="https://seedwave.pt/nav/ph.js"></script>
+</body>
+</html>
