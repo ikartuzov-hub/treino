@@ -196,17 +196,21 @@ function chargeShow(to,cb){ const dur=reduce?900:3400,e0=Math.min(E,.12),t0=perf
     if(!reduce){ spin=1+9*sn; show=sn; target=.6*sn; burst=Math.sin(Math.PI*Math.min(1,k*1.6))*.9; }
     if(k<1) requestAnimationFrame(f); else { spin=1;show=0;burst=0;target=0;st="idle";showing=false;Et=E; cb&&cb(); } })(); }
 
-/* Фирменные сигналы SeedWave: синтез самим телефоном (Web Audio), без файлов и музыки, тише речи. Режим: обычный · громче (для старших) · без звука. */
+/* Фирменные сигналы SeedWave — набор «Тёплая звезда» (выбор Игоря 11.12.2026, 22:00: космические, из будущего, но тёплые):
+   мягкий «хор» из трёх чуть расстроенных тонов + долгое эхо. Синтез самим телефоном (Web Audio), без файлов и музыки, тише речи.
+   Режим: обычный · громче (для старших) · без звука. */
 let ac=null, snd=store.get(K.snd)||"on";
-function tone(f,t0,dur,vol,type){ const o=ac.createOscillator(),g=ac.createGain(); o.type=type||"sine"; o.frequency.value=f;
-  g.gain.setValueAtTime(.0001,t0); g.gain.linearRampToValueAtTime(vol,t0+.015); g.gain.exponentialRampToValueAtTime(.0001,t0+dur); o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0+dur+.05); }
+function sbus(){ const out=ac.createGain(), lp=ac.createBiquadFilter(), d=ac.createDelay(1.5), g=ac.createGain(), w=ac.createGain(); lp.type="lowpass"; lp.frequency.value=2600;
+  d.delayTime.value=.31; g.gain.value=.38; w.gain.value=.34; out.connect(lp); lp.connect(ac.destination); lp.connect(d); d.connect(g); g.connect(d); d.connect(w); w.connect(ac.destination); return out; }
+function tone(b,f,t0,dur,vol,attack,from){ const g=ac.createGain(); g.gain.setValueAtTime(.0001,t0); g.gain.linearRampToValueAtTime(vol*(snd==="loud"?1.9:1),t0+attack); g.gain.exponentialRampToValueAtTime(.0001,t0+dur); g.connect(b);
+  for(const det of [0,-7,7]){ const o=ac.createOscillator(); o.detune.value=det; if(from){ o.frequency.setValueAtTime(from,t0); o.frequency.exponentialRampToValueAtTime(f,t0+.9); } else o.frequency.value=f; o.connect(g); o.start(t0); o.stop(t0+dur+.1); } }
 function sfx(n){ if(snd==="off") return; try{ if(!ac){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return; ac=new A(); }
-  const go=()=>{ const t0=ac.currentTime+.02, v=snd==="loud"?.16:.07;
-    if(n==="wake"){ tone(587.3,t0,.22,v,"triangle"); tone(880,t0+.16,.36,v,"triangle"); }                      // проснулся — две ноты вверх
-    else if(n==="turn"){ snd==="loud" ? tone(440,t0,.18,.2,"triangle") : tone(1100,t0,.05,.06); }                   // твоя очередь — щелчок; для старших громче и ниже
-    else if(n==="saved"){ [523.3,659.3,784].forEach((f,i)=>tone(f,t0+i*.03,.6,v*.7)); }                          // сохранено — мягкий аккорд
-    else if(n==="low"){ tone(146.8,t0,.7,v*1.3); }                                                                 // заряд на исходе — одна низкая нота
-    else if(n==="charge"){ [392,493.9,587.3,784,987.8,1174.7,1568].forEach((f,i)=>tone(f,t0+i*(reduce?.1:.38),.55,v*.8,"triangle")); } };  // шоу зарядки — восходящий перелив
+  const go=()=>{ const b=sbus(), t0=ac.currentTime+.03, loud=snd==="loud";
+    if(n==="wake"){ tone(b,293.7,t0,.7,.07,.06); tone(b,440,t0+.22,.9,.07,.06); }                                  // проснулся — две ноты вверх
+    else if(n==="turn"){ tone(b,loud?392:659.3,t0,loud?.35:.22,loud?.09:.06,.01); }                                 // твоя очередь — для старших громче и ниже
+    else if(n==="saved"){ [293.7,370,440].forEach((f,i)=>tone(b,f,t0+i*.05,1.1,.05,.05)); }                         // сохранено — мягкий аккорд
+    else if(n==="low"){ tone(b,146.8,t0,1.2,.09,.12,174.6); }                                                       // заряд на исходе — одна низкая нота, чуть оседает
+    else if(n==="charge"){ [146.8,220,293.7,370,440,587.3,740,880].forEach((f,i)=>tone(b,f,t0+i*(reduce?.1:.36),1.3,.045,.08)); } };  // шоу зарядки — восходящий перелив
   ac.state==="running" ? go() : ac.resume().then(go).catch(()=>{}); }catch(e){} }
 
 /* Настоящая громкость — только не на iPhone (там микрофон занят распознаванием; шар пульсирует от слов) */
