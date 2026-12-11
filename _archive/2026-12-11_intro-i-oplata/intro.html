@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Treino</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 8 H26' stroke='%23c89b6d' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M16 9 V20 Q16 25 11 25' stroke='%23c89b6d' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+  /* Светлая тема — по умолчанию */
+  :root{
+    --bg:#f7f0e4; --ink:#2a211a; --dim:#9c8a76;
+    --accent:#a86f33; --accent-ink:#fbf6ee;
+    --card:#fffaf2; --line:#e7dcc9;
+  }
+  :root[data-theme="dark"]{
+    --bg:#14100d; --ink:#f1e8dd; --dim:#8d7f70;
+    --accent:#c89b6d; --accent-ink:#1a140f;
+    --card:#1d1813; --line:#332a21;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;
+    transition:background .4s ease,color .4s ease;
+  }
+  .topbar-bg{position:fixed;top:0;left:0;right:0;height:calc(52px + env(safe-area-inset-top,0px));background:var(--bg);z-index:9;transition:background .4s ease}
+  .brandmark{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:18px;width:26px;height:26px;z-index:10}
+  .brandmark img,.brandmark svg{width:100%;height:100%}
+  .topctrl{position:fixed;top:calc(15px + env(safe-area-inset-top,0px));right:16px;z-index:10;display:flex;align-items:center;gap:10px}
+  .themebtn{
+    background:none;border:1px solid transparent;color:var(--dim);
+    font-size:16px;line-height:1;padding:6px 9px;border-radius:999px;cursor:pointer;
+    animation:blink 1.6s ease 4;animation-delay:.8s;
+  }
+  .themebtn:active{transform:scale(.95)}
+  .langbar{display:flex;gap:6px;}
+  .langbar button{
+    background:none;border:1px solid transparent;color:var(--dim);
+    font-size:12px;letter-spacing:.08em;padding:5px 8px;border-radius:999px;
+    cursor:pointer;text-transform:uppercase;
+  }
+  .langbar button.on{color:var(--accent);border-color:var(--accent)}
+  .langbar button{position:relative}
+  .fx-fly{animation:fxFly var(--fx-dur,1.1s) cubic-bezier(.4,0,.3,1) both;z-index:60}
+  @keyframes fxFly{
+    0%{transform:translate(0,0) scale(1);opacity:1}
+    6%{opacity:.25}
+    12%{opacity:1}
+    48%{transform:translate(var(--fx-dx),var(--fx-dy)) scale(var(--fx-s,3))}
+    62%{transform:translate(var(--fx-dx),var(--fx-dy)) scale(var(--fx-s,3))}
+    100%{transform:translate(0,0) scale(1)}
+  }
+  .fx-blink{animation:fxBlink .45s ease 1}
+  @keyframes fxBlink{50%{opacity:.2}}
+  .fx-pop{animation:fxPop .28s ease 1}
+  @keyframes fxPop{50%{transform:scale(1.18)}}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+  @keyframes softBlink{0%,100%{opacity:1}50%{opacity:.5}}
+  @media (prefers-reduced-motion:reduce){#btnYes{animation:none!important}}
+
+  main{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px;text-align:center;padding-top:calc(64px + env(safe-area-inset-top,0px))}
+  .step{display:none;flex-direction:column;align-items:center;gap:30px;max-width:560px;width:100%}
+  .step.on{display:flex}
+
+  /* Экран 1 — приветствие */
+  .hello{
+    font-family:'Caveat',cursive;
+    font-size:clamp(40px,11vw,64px);line-height:1.2;color:var(--ink);
+    min-height:3.6em;display:flex;align-items:center;justify-content:center;
+    opacity:0;transform:translateY(6px);
+    transition:opacity .9s ease,transform .9s ease;
+  }
+  .hello.show{opacity:1;transform:translateY(0)}
+  .talk{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:clamp(24px,6vw,34px);line-height:1.4;min-height:1.4em;color:var(--accent);
+    opacity:0;transition:opacity .9s ease;
+  }
+  .talk.show{opacity:1}
+  .meet{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:clamp(18px,4.4vw,23px);line-height:1.5;min-height:4.5em;text-align:left;
+  }
+  .donetxt{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:clamp(19px,4.6vw,26px);line-height:1.5;min-height:1.5em;
+  }
+
+  .btn{
+    font-family:inherit;font-size:17px;letter-spacing:.02em;
+    padding:15px 38px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--accent);background:none;color:var(--accent);
+    transition:background .25s,color .25s;will-change:transform;
+  }
+  .btn:hover{background:var(--accent);color:var(--accent-ink)}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:var(--accent);color:var(--accent-ink);font-weight:600}
+  .btn.big{font-size:21px;padding:17px 52px}
+  .btn.hidden{visibility:hidden;pointer-events:none}
+  .btn.small{font-size:14px;padding:9px 18px}
+  .btn:disabled{opacity:.5;pointer-events:none}
+
+  /* Экран 2 — форма рассказа */
+  .card{
+    width:100%;background:var(--card);border:1px solid var(--line);
+    border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;text-align:left;
+  }
+  textarea{
+    width:100%;min-height:110px;resize:vertical;
+    background:none;border:1px solid var(--line);border-radius:12px;
+    padding:12px;font-family:inherit;font-size:16px;color:var(--ink);
+  }
+  textarea:focus,input:focus{outline:none;border-color:var(--accent)}
+  .voiceRow{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  .voiceFold{font-size:14px}
+  .voiceFold summary{color:var(--dim);cursor:pointer;list-style:none;padding:4px 0}
+  .voiceFold summary::-webkit-details-marker{display:none}
+  .voiceFold summary::before{content:"▸ ";color:var(--accent)}
+  .voiceFold[open] summary::before{content:"▾ "}
+  #btnSpeak.live{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .voiceHint{font-size:14px;color:var(--dim)}
+  .timer{font-variant-numeric:tabular-nums;font-size:15px;color:var(--accent);min-width:3.2em}
+  audio{width:100%;height:38px}
+  input[type=text]{
+    width:100%;background:none;border:1px solid var(--line);border-radius:12px;
+    padding:12px;font-family:inherit;font-size:16px;color:var(--ink);
+  }
+  .fieldLabel{font-size:14px;color:var(--dim)}
+  .targetbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .targetbar button{background:none;border:1px solid var(--line);color:var(--ink);font-size:14px;padding:8px 14px;border-radius:999px;cursor:pointer;transition:border-color .2s ease,color .2s ease}
+  .targetbar button.on{color:var(--accent);border-color:var(--accent);font-weight:600}
+  .err{font-size:14px;color:#c0392b;min-height:1.2em}
+
+  /* Экран 2 — голос-первым */
+  .micWrap{display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 0 6px}
+  .micBtn{
+    width:96px;height:96px;border-radius:50%;cursor:pointer;
+    background:none;border:2px solid var(--accent);color:var(--accent);
+    display:flex;align-items:center;justify-content:center;
+    transition:background .25s,color .25s,border-color .25s;will-change:transform;
+    animation:softBlink 1.9s ease-in-out infinite;
+  }
+  .micBtn svg{width:40px;height:40px}
+  .micBtn:active{transform:scale(.96)}
+  .micBtn.live{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);animation:none}
+  .micHint{font-size:15px;color:var(--dim);text-align:center;min-height:1.3em}
+  textarea.storyHidden{display:none}
+  .altRow{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding-top:2px}
+  .altLink{background:none;border:none;color:var(--dim);font-family:inherit;font-size:13px;cursor:pointer;padding:4px 2px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+  .altLink:hover{color:var(--accent)}
+  .altSep{color:var(--line);font-size:13px}
+  .reveal{opacity:0;max-height:0;overflow:hidden;transition:opacity .5s ease,max-height .5s ease;display:flex;flex-direction:column;gap:14px}
+  .reveal.on{opacity:1;max-height:600px}
+
+  footer{padding:18px;text-align:center;font-size:12px;color:var(--dim);display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  footer a{color:var(--dim)}
+  @media (prefers-reduced-motion: reduce){
+    .themebtn,.langbar{animation:none}
+    .fx-fly,.fx-blink,.fx-pop{animation:none}
+    .hello{transition:none}
+  }
+</style>
+<link rel="canonical" href="https://t.seedwave.pt/intro.html">
+</head>
+<body>
+
+<div class="topbar-bg"></div>
+<a class="brandmark" id="brandLink" href="./" aria-label="Treino">
+  <svg viewBox="0 0 100 100" fill="none" stroke="#c89b6d" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 32 Q31 19 43 31 Q50 38 57 31 Q69 19 82 32"/>
+    <path d="M50 33 V80"/>
+  </svg>
+</a>
+<div class="topctrl">
+  <button class="themebtn" id="themeBtn" aria-label="theme">☾</button>
+  <div class="langbar" id="langbar"></div>
+</div>
+
+<main>
+  <!-- Экран 1: приветствие -->
+  <section class="step on" id="s1">
+    <div class="hello" id="hello"></div>
+    <div class="talk" id="talk"></div>
+    <button class="btn primary big hidden" id="btnYes"></button>
+  </section>
+
+  <!-- Экран 2: знакомство -->
+  <section class="step" id="s2">
+    <div class="meet" id="meet"></div>
+
+    <div class="card" id="formCard" style="visibility:hidden">
+
+      <!-- Главное действие: голос -->
+      <div class="micWrap">
+        <button class="micBtn" id="btnMic" aria-label="record">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="12" rx="3"/>
+            <path d="M5 10v1a7 7 0 0 0 14 0v-1"/>
+            <line x1="12" y1="18" x2="12" y2="22"/>
+          </svg>
+        </button>
+        <div class="micHint" id="micHint"></div>
+        <div class="timer" id="timer"></div>
+      </div>
+
+      <!-- Живой текст рассказа (виден когда что-то есть) -->
+      <textarea id="storyText" class="storyHidden"></textarea>
+
+      <!-- Аудио-плеер фолбэка (появляется после файловой записи) -->
+      <div class="voiceRow" id="playRow" style="display:none">
+        <audio id="player" controls></audio>
+        <button class="btn small" id="btnRedo"></button>
+        <button class="btn small" id="btnDel"></button>
+      </div>
+
+      <!-- Контакт + отправка: проявляется после записи -->
+      <div class="reveal" id="contactBlock">
+        <div class="fieldLabel" id="contactLabel"></div>
+        <input type="text" id="contact" autocomplete="off">
+        <div class="err" id="err"></div>
+        <button class="btn primary" id="btnSend"></button>
+      </div>
+
+      <!-- Тихие альтернативы -->
+      <div class="altRow">
+        <button type="button" class="altLink" id="altWrite"></button>
+        <span class="altSep">·</span>
+        <button type="button" class="altLink" id="altLang"></button>
+      </div>
+
+      <!-- Выбор изучаемого языка: скрыт, разворачивается ссылкой -->
+      <div class="reveal" id="targetBlock" style="display:none">
+        <div class="fieldLabel" id="targetLabel"></div>
+        <div class="targetbar" id="targetbar"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- невидимый дублёр для совместимости со старым кодом речи (не отображается) -->
+  <div id="speakRow" style="display:none"><button id="btnSpeak"></button><span id="speakHint"></span></div>
+  <details id="orVoiceFold" style="display:none"><summary id="orVoice"></summary></details>
+  <button id="btnRec" style="display:none"></button>
+
+  <!-- Экран 3: подтверждение -->
+  <section class="step" id="s3">
+    <div class="donetxt" id="done"></div>
+  </section>
+</main>
+
+<footer>
+  <span>©</span>
+  <a id="hubLink">SeedWave</a>
+  <span>·</span>
+  <a id="madLink" href="https://seedwave.pt/madeira/?lang=ru&amp;utm_source=treino&amp;utm_medium=footer">Madeira</a>
+  <span>·</span>
+  <a id="authorLink" target="_blank" rel="noopener">Igor Kartuzov</a>
+  <span style="opacity:.55">intro v18</span>
+</footer>
+
+<script>
+/* ===== РЕЕСТР ===== */
+const APP_URL    = "https://t.seedwave.pt/u/";
+const HUB_URL    = "https://seedwave.pt/hub/";
+const AUTHOR_URL = "https://www.linkedin.com/in/igor-kartuzov/";
+const WEBHOOK_URL= "https://hook.eu1.make.com/6ekpbl8k93cn9ne26nh5x9xfq2y1uom9";
+const MAX_REC_SEC= 180;
+
+/* ===== ПРИВЕТСТВИЯ (цикл pt → en → ru → es → de) ===== */
+const GREETS = [
+  "Olá! Bom dia! Como está?",
+  "Hello! Good morning! How are you?",
+  "Привет! Доброе утро! Как дела?",
+  "¡Hola! ¡Buenos días! ¿Qué tal?",
+  "Hallo! Guten Morgen! Wie geht's?"
+];
+
+/* ===== ЛОКАЛИ ===== */
+const LOCALES = {
+  ru:{dir:"ltr",ui:{
+    talk:"Поговорим?", yes:"Да!",
+    meet:"Круто! Познакомимся? Расскажи немного о себе: кто ты, как прошла твоя неделя, что принесло приятные моменты, что интересного планируешь дальше? Текстом или голосом — а я соберу из твоего рассказа твой личный Treino.",
+    ph:"Напиши здесь…", orVoice:"…или расскажи голосом:",
+    speak:"🎤 Говорить", speakStop:"⏹ Остановить", speakHint:"Говори — я запишу словами, потом сможешь поправить.",
+    rec:"🎙 Записать", stop:"⏹ Стоп", redo:"↻ Перезаписать", del:"✕ Удалить",
+    targetLabel:"Какой язык учишь?",
+    contactLabel:"Куда прислать ссылку на твой личный Treino?",
+    contactPh:"Telegram / WhatsApp / email",
+    send:"Отправить", sending:"Отправляю…",
+    done:"Поймал твой рассказ! Уже собираю из него твой личный Treino — пришлю ссылку на {c}. До скорого 🌊",
+    needStory:"Расскажи что-нибудь — текстом или голосом.",
+    needContact:"Укажи, куда прислать ссылку.",
+    badContact:"Упс, кажется в контакте опечатка. Проверь и укажи корректный Telegram, WhatsApp или email.",
+    errMic:"Нет доступа к микрофону. Разреши доступ или напиши текстом.",
+    errSend:"Не отправилось. Проверь интернет и нажми ещё раз.",
+    invite:"Расскажи о себе — пару слов, голосом. Я слушаю.",
+    micHint:"Нажми и говори", micStopHint:"Слушаю… нажми, чтобы остановить",
+    altWrite:"лучше напишу", altLang:"учу другой язык"}},
+  en:{dir:"ltr",ui:{
+    talk:"Shall we talk?", yes:"Yes!",
+    meet:"Great! Let's get to know each other. Tell me a bit about yourself: who you are, how your week went, what brought you nice moments, what interesting things are coming up? Type or speak — and I'll build your personal Treino from your story.",
+    ph:"Write here…", orVoice:"…or tell me by voice:",
+    speak:"🎤 Speak", speakStop:"⏹ Stop", speakHint:"Speak — I'll write it down, then you can fix it.",
+    rec:"🎙 Record", stop:"⏹ Stop", redo:"↻ Re-record", del:"✕ Delete",
+    targetLabel:"Which language are you learning?",
+    contactLabel:"Where should I send the link to your personal Treino?",
+    contactPh:"Telegram / WhatsApp / email",
+    send:"Send", sending:"Sending…",
+    done:"Got your story! I'm already building your personal Treino — I'll send the link to {c}. See you soon 🌊",
+    needStory:"Tell me something — by text or voice.",
+    needContact:"Tell me where to send the link.",
+    badContact:"Oops, the contact looks off. Check it and enter a valid Telegram, WhatsApp or email.",
+    errMic:"No microphone access. Allow access or just type.",
+    errSend:"Sending failed. Check your connection and try again.",
+    invite:"Tell me about yourself — a few words, by voice. I'm listening.",
+    micHint:"Tap and speak", micStopHint:"Listening… tap to stop",
+    altWrite:"I'd rather type", altLang:"I'm learning another language"}},
+  pt:{dir:"ltr",ui:{
+    talk:"Falamos?", yes:"Sim!",
+    meet:"Boa! Vamos conhecer-nos? Conta um pouco de ti: quem és, como foi a tua semana, o que te trouxe bons momentos, o que planeias de interessante? Por texto ou por voz — e eu construo o teu Treino pessoal a partir da tua história.",
+    ph:"Escreve aqui…", orVoice:"…ou conta por voz:",
+    speak:"🎤 Falar", speakStop:"⏹ Parar", speakHint:"Fala — eu escrevo, depois podes corrigir.",
+    rec:"🎙 Gravar", stop:"⏹ Parar", redo:"↻ Regravar", del:"✕ Apagar",
+    targetLabel:"Que língua estás a aprender?",
+    contactLabel:"Para onde envio o link do teu Treino pessoal?",
+    contactPh:"Telegram / WhatsApp / email",
+    send:"Enviar", sending:"A enviar…",
+    done:"Recebi a tua história! Já estou a construir o teu Treino pessoal — envio o link para {c}. Até já 🌊",
+    needStory:"Conta-me algo — por texto ou por voz.",
+    needContact:"Indica para onde enviar o link.",
+    badContact:"Ups, o contacto parece ter um erro. Verifica e indica um Telegram, WhatsApp ou email válido.",
+    errMic:"Sem acesso ao microfone. Permite o acesso ou escreve.",
+    errSend:"Não foi enviado. Verifica a internet e tenta de novo.",
+    invite:"Conta-me sobre ti — umas palavras, por voz. Estou a ouvir.",
+    micHint:"Toca e fala", micStopHint:"A ouvir… toca para parar",
+    altWrite:"prefiro escrever", altLang:"aprendo outra língua"}},
+  es:{dir:"ltr",ui:{
+    talk:"¿Hablamos?", yes:"¡Sí!",
+    meet:"¡Genial! ¿Nos conocemos? Cuéntame un poco de ti: quién eres, cómo fue tu semana, qué te trajo buenos momentos, qué planeas de interesante? Por texto o por voz — y construiré tu Treino personal a partir de tu historia.",
+    ph:"Escribe aquí…", orVoice:"…o cuéntalo con tu voz:",
+    speak:"🎤 Hablar", speakStop:"⏹ Parar", speakHint:"Habla — yo lo escribo, luego puedes corregirlo.",
+    rec:"🎙 Grabar", stop:"⏹ Parar", redo:"↻ Regrabar", del:"✕ Borrar",
+    targetLabel:"¿Qué idioma estás aprendiendo?",
+    contactLabel:"¿Adónde envío el enlace de tu Treino personal?",
+    contactPh:"Telegram / WhatsApp / email",
+    send:"Enviar", sending:"Enviando…",
+    done:"¡Recibí tu historia! Ya estoy creando tu Treino personal — te envío el enlace a {c}. Hasta pronto 🌊",
+    needStory:"Cuéntame algo — por texto o por voz.",
+    needContact:"Indica adónde enviar el enlace.",
+    badContact:"Ups, el contacto parece tener un error. Revísalo e indica un Telegram, WhatsApp o email válido.",
+    errMic:"Sin acceso al micrófono. Permite el acceso o escribe.",
+    errSend:"No se envió. Revisa tu conexión e inténtalo de nuevo.",
+    invite:"Cuéntame sobre ti — unas palabras, con tu voz. Te escucho.",
+    micHint:"Toca y habla", micStopHint:"Escuchando… toca para parar",
+    altWrite:"prefiero escribir", altLang:"aprendo otro idioma"}},
+  de:{dir:"ltr",ui:{
+    talk:"Reden wir?", yes:"Ja!",
+    meet:"Super! Lernen wir uns kennen? Erzähl ein wenig von dir: wer du bist, wie deine Woche war, was dir schöne Momente gebracht hat, was du Interessantes vorhast? Per Text oder Stimme — und ich baue daraus dein persönliches Treino.",
+    ph:"Schreib hier…", orVoice:"…oder erzähl es mit deiner Stimme:",
+    speak:"🎤 Sprechen", speakStop:"⏹ Stopp", speakHint:"Sprich — ich schreibe mit, danach kannst du es korrigieren.",
+    rec:"🎙 Aufnehmen", stop:"⏹ Stopp", redo:"↻ Neu aufnehmen", del:"✕ Löschen",
+    targetLabel:"Welche Sprache lernst du?",
+    contactLabel:"Wohin soll ich den Link zu deinem persönlichen Treino senden?",
+    contactPh:"Telegram / WhatsApp / E-Mail",
+    send:"Senden", sending:"Wird gesendet…",
+    done:"Deine Geschichte ist da! Ich baue schon dein persönliches Treino — den Link schicke ich an {c}. Bis bald 🌊",
+    needStory:"Erzähl mir etwas — per Text oder Stimme.",
+    needContact:"Gib an, wohin der Link gehen soll.",
+    badContact:"Ups, der Kontakt sieht falsch aus. Prüfe ihn und gib ein gültiges Telegram, WhatsApp oder E-Mail an.",
+    errMic:"Kein Mikrofonzugriff. Erlaube den Zugriff oder schreibe.",
+    errSend:"Senden fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    invite:"Erzähl mir von dir — ein paar Worte, per Stimme. Ich höre zu.",
+    micHint:"Tippen und sprechen", micStopHint:"Ich höre zu… zum Stoppen tippen",
+    altWrite:"lieber schreiben", altLang:"ich lerne eine andere Sprache"}}
+};
+
+/* ===== ДВИЖОК ===== */
+const params=new URLSearchParams(location.search);
+let lang=params.get("lang");
+if(!LOCALES[lang]){const nav=(navigator.language||"en").slice(0,2).toLowerCase();lang=LOCALES[nav]?nav:"en";}
+let L=LOCALES[lang];
+let theme=params.get("theme")==="dark"?"dark":"light";   /* светлая — по умолчанию */
+const $=id=>document.getElementById(id);
+const withNav=u=>u+(u.includes("?")?"&":"?")+"lang="+lang+"&theme="+theme;
+
+/* ===== Целевой язык (какой учит) ===== */
+const TARGETS={pt:"🇵🇹 Português",en:"🇬🇧 English",es:"🇪🇸 Español",de:"🇩🇪 Deutsch",ru:"🇷🇺 Русский",fr:"🇫🇷 Français",it:"🇮🇹 Italiano"};
+let target=(lang==="pt")?"ru":"pt";   /* дефолт: учим португальский; португальцам — русский */
+
+function buildTargetbar(){
+  const bar=$("targetbar");bar.innerHTML="";
+  Object.keys(TARGETS).forEach(code=>{
+    if(code===lang)return;            /* родной язык не предлагаем как целевой */
+    const b=document.createElement("button");
+    b.type="button";
+    b.textContent=TARGETS[code];
+    if(code===target)b.classList.add("on");
+    b.onclick=function(){
+      target=code;
+      bar.querySelectorAll("button").forEach(x=>x.classList.remove("on"));
+      b.classList.add("on");
+    };
+    bar.appendChild(b);
+  });
+}
+
+function buildLangbar(){
+  const bar=$("langbar");bar.innerHTML="";
+  Object.keys(LOCALES).forEach(code=>{
+    const b=document.createElement("button");
+    b.textContent=code;
+    if(code===lang)b.classList.add("on");
+    b.onclick=function(){const u=new URL(location.href);u.searchParams.set("lang",code);u.searchParams.set("theme",theme);location.href=u.toString();};
+    bar.appendChild(b);
+  });
+}
+function applyLocale(){
+  document.documentElement.lang=lang;
+  document.documentElement.dir=L.dir||"ltr";
+  $("btnYes").textContent=L.ui.yes;
+  $("storyText").placeholder=L.ui.ph;
+  $("btnSpeak").textContent=L.ui.speak;
+  $("speakHint").textContent=L.ui.speakHint;
+  $("orVoice").textContent=L.ui.orVoice;
+  $("btnRec").textContent=L.ui.rec;
+  $("btnRedo").textContent=L.ui.redo;
+  $("btnDel").textContent=L.ui.del;
+  $("targetLabel").textContent=L.ui.targetLabel;
+  buildTargetbar();
+  $("contactLabel").textContent=L.ui.contactLabel;
+  $("contact").placeholder=L.ui.contactPh;
+  $("btnSend").textContent=L.ui.send;
+  $("micHint").textContent=L.ui.micHint;
+  $("altWrite").textContent=L.ui.altWrite;
+  $("altLang").textContent=L.ui.altLang;
+  $("authorLink").href=AUTHOR_URL;
+  if($("madLink"))$("madLink").href="https://seedwave.pt/madeira/?lang="+(lang||"ru")+"&utm_source=treino&utm_medium=footer";
+  $("hubLink").href=withNav(HUB_URL);
+}
+
+/* ---- ПЕЧАТЬ через requestAnimationFrame (iOS-устойчиво) ---- */
+const CPS=22;
+function typeLine(el,text,done){
+  el.textContent="";
+  let shown=0,start=null,finished=false;
+  function finish(){
+    if(finished)return;finished=true;
+    el.textContent=text;
+    setTimeout(function(){ if(done)done(); },300);
+  }
+  function frame(ts){
+    if(start===null)start=ts;
+    const should=Math.floor((ts-start)/1000*CPS);
+    if(should!==shown){
+      shown=Math.min(should,text.length);
+      el.textContent=text.slice(0,shown)+(shown<text.length?"▎":"");
+    }
+    if(shown<text.length){ requestAnimationFrame(frame); }
+    else { finish(); }
+  }
+  requestAnimationFrame(frame);
+  setTimeout(finish,Math.max(3500,text.length/CPS*1000+1500));
+}
+
+/* ---- ПУЛЬСАЦИЯ через requestAnimationFrame ---- */
+const pulsing=new Set();
+function pulseOn(id){ pulsing.add(id); }
+function pulseOff(id){ pulsing.delete(id); const e=$(id); if(e)e.style.transform=""; }
+function pulseLoop(ts){
+  const s=1+0.07*(0.5+0.5*Math.sin(ts/230));
+  pulsing.forEach(function(id){ const e=$(id); if(e)e.style.transform="scale("+s.toFixed(4)+")"; });
+  requestAnimationFrame(pulseLoop);
+}
+requestAnimationFrame(pulseLoop);
+
+function show(stepId){ document.querySelectorAll(".step").forEach(function(s){s.classList.remove("on");}); $(stepId).classList.add("on"); }
+
+/* ===== ЭКРАН 1: цикл приветствий ===== */
+let greetIdx=0, greetRunning=true;
+function cycleGreet(){
+  if(!greetRunning)return;
+  const el=$("hello");
+  el.classList.add("show");
+  typeLine(el,GREETS[greetIdx%GREETS.length],null);   /* каждая строка печатается — бежит */
+  greetIdx++;
+  setTimeout(cycleGreet,3600);   /* печать + чтение, потом следующая */
+}
+function enterS1(){
+  show("s1");
+  cycleGreet();
+  /* после первого приветствия — печатаем «Поговорим?» на языке пользователя */
+  setTimeout(function(){
+    const t=$("talk"); t.textContent=L.ui.talk; t.classList.add("show");   /* статично, без печати */
+    setTimeout(function(){
+      const b=$("btnYes");
+      b.classList.remove("hidden");
+      b.style.animation="softBlink 1.8s ease-in-out infinite";   /* мягкое мигание */
+    },800);
+  },2600);
+}
+
+/* ===== ЭКРАН 2: знакомство ===== */
+function enterS2(){
+  greetRunning=false;
+  show("s2");
+  pulseOff("btnYes");
+  typeLine($("meet"),L.ui.invite,function(){
+    $("formCard").style.visibility="visible";
+  });
+}
+
+/* ---- проявление блока контакта после первой записи ---- */
+let contactRevealed=false;
+function revealContact(){
+  if(contactRevealed)return;
+  contactRevealed=true;
+  $("contactBlock").classList.add("on");
+}
+/* ---- показать живой текст рассказа ---- */
+function showStory(){
+  const ta=$("storyText");
+  if(ta.classList.contains("storyHidden"))ta.classList.remove("storyHidden");
+}
+
+/* ---- Живая расшифровка речи (Web Speech API) ---- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const BCP = {ru:"ru-RU",en:"en-US",pt:"pt-PT",es:"es-ES",de:"de-DE"};
+let recog=null, listening=false, baseText="";
+function initSpeech(){
+  if(!SR){ $("speakRow").style.display="none"; return; }   // нет поддержки → прячем, остаётся запись файлом
+  recog=new SR();
+  recog.lang=BCP[lang]||"en-US";
+  recog.continuous=true;
+  recog.interimResults=true;
+  recog.onresult=function(e){
+    let fin="",intr="";
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const t=e.results[i][0].transcript;
+      if(e.results[i].isFinal)fin+=t; else intr+=t;
+    }
+    if(fin)baseText=(baseText+" "+fin).trim();
+    const full=(baseText+" "+intr).trim();
+    $("storyText").value=full;
+    if(full){ showStory(); revealContact(); }
+  };
+  recog.onerror=function(ev){
+    if(ev.error==="not-allowed"||ev.error==="service-not-allowed"){ $("err").textContent=L.ui.errMic; }
+    stopSpeak();
+  };
+  recog.onend=function(){ if(listening){ try{recog.start();}catch(e){} } };  // авто-перезапуск пока слушаем
+}
+function startSpeak(){
+  if(!recog)return;
+  $("err").textContent="";
+  baseText=$("storyText").value.trim();
+  listening=true;
+  try{recog.start();}catch(e){}
+  $("btnMic").classList.add("live");
+  $("micHint").textContent=L.ui.micStopHint;
+}
+function stopSpeak(){
+  listening=false;
+  if(recog){try{recog.stop();}catch(e){}}
+  $("btnMic").classList.remove("live");
+  $("micHint").textContent=L.ui.micHint;
+}
+$("btnSpeak").onclick=function(){ listening?stopSpeak():startSpeak(); };
+initSpeech();
+
+/* ---- Главная мик-кнопка: Web Speech если есть, иначе файловая запись ---- */
+const useSpeech = !!SR;   // Chrome/Android — живая расшифровка; iOS Safari — файлом
+function micToggle(){
+  if(useSpeech){
+    listening ? stopSpeak() : startSpeak();
+  } else {
+    if(mediaRecorder && mediaRecorder.state==="recording"){
+      stopRec(); $("btnMic").classList.remove("live"); $("micHint").textContent=L.ui.micHint;
+    } else {
+      startRec(); $("btnMic").classList.add("live"); $("micHint").textContent=L.ui.micStopHint;
+    }
+  }
+}
+$("btnMic").onclick=micToggle;
+$("btnSpeak").onclick=micToggle;   // совместимость со скрытым дублёром
+
+/* ---- Тихие альтернативы ---- */
+$("altWrite").onclick=function(){
+  showStory();
+  $("storyText").focus();
+  revealContact();
+};
+$("altLang").onclick=function(){
+  const b=$("targetBlock");
+  if(b.style.display==="none"){ b.style.display="flex"; requestAnimationFrame(function(){b.classList.add("on");}); }
+  else { b.classList.remove("on"); setTimeout(function(){b.style.display="none";},500); }
+};
+
+/* ---- Запись голоса файлом (фолбэк) ---- */
+let mediaRecorder=null, chunks=[], audioBlob=null, audioMime="", recTimer=null, recSec=0;
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
+async function startRec(){
+  $("err").textContent="";
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    audioMime=MediaRecorder.isTypeSupported("audio/mp4")?"audio/mp4":
+              MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":"";
+    mediaRecorder=audioMime?new MediaRecorder(stream,{mimeType:audioMime}):new MediaRecorder(stream);
+    audioMime=mediaRecorder.mimeType||audioMime;
+    chunks=[];
+    mediaRecorder.ondataavailable=function(e){ if(e.data.size)chunks.push(e.data); };
+    mediaRecorder.onstop=function(){
+      stream.getTracks().forEach(function(t){t.stop();});
+      audioBlob=new Blob(chunks,{type:audioMime});
+      $("player").src=URL.createObjectURL(audioBlob);
+      $("playRow").style.display="flex";
+      $("timer").textContent=fmt(recSec);
+      revealContact();
+    };
+    mediaRecorder.start();
+    recSec=0;$("timer").textContent="0:00";
+    recTimer=setInterval(function(){
+      recSec++;$("timer").textContent=fmt(recSec);
+      if(recSec>=MAX_REC_SEC)stopRec();
+    },1000);
+    $("btnRec").textContent=L.ui.stop;
+  }catch(e){ $("err").textContent=L.ui.errMic; }
+}
+function stopRec(){
+  if(recTimer){clearInterval(recTimer);recTimer=null;}
+  if(mediaRecorder&&mediaRecorder.state!=="inactive")mediaRecorder.stop();
+  $("btnRec").textContent=L.ui.rec;
+}
+function resetRec(){
+  audioBlob=null;chunks=[];
+  $("player").src="";
+  $("playRow").style.display="none";
+  $("btnRec").style.display="";
+  $("btnRec").textContent=L.ui.rec;
+  $("timer").textContent="";
+}
+$("btnRec").onclick=function(){
+  if(mediaRecorder&&mediaRecorder.state==="recording")stopRec();
+  else startRec();
+};
+$("btnRedo").onclick=function(){ resetRec(); startRec(); };
+$("btnDel").onclick=resetRec;
+
+/* ---- Отправка ---- */
+function blobToBase64(blob){
+  return new Promise(function(res,rej){
+    const r=new FileReader();
+    r.onload=function(){res(String(r.result).split(",")[1]);};
+    r.onerror=function(){rej(new Error("read failed"));};
+    r.readAsDataURL(blob);
+  });
+}
+/* ---- Проверка контакта: Telegram / WhatsApp / email / телефон ---- */
+function validContact(v){
+  v=v.trim();
+  if(v.length<3)return false;
+  // email
+  if(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v))return true;
+  // telegram @username (5-32 симв, буквы/цифры/_)
+  if(/^@?[a-zA-Z][a-zA-Z0-9_]{4,31}$/.test(v))return true;
+  // t.me / telegram.me ссылка
+  if(/(t\.me|telegram\.me)\/[a-zA-Z][a-zA-Z0-9_]{4,31}\/?$/i.test(v))return true;
+  // wa.me ссылка
+  if(/wa\.me\/\+?\d{7,15}\/?$/i.test(v))return true;
+  // телефон: + и 7-15 цифр (допускаем пробелы/скобки/дефисы)
+  const digits=v.replace(/[^\d]/g,"");
+  if(/^\+?[\d\s().-]{7,20}$/.test(v) && digits.length>=7 && digits.length<=15)return true;
+  return false;
+}
+
+$("btnSend").onclick=async function(){
+  if(listening)stopSpeak();
+  $("err").textContent="";
+  const text=$("storyText").value.trim();
+  const contact=$("contact").value.trim();
+  if(!text&&!audioBlob){$("err").textContent=L.ui.needStory;return;}
+  if(!contact){$("err").textContent=L.ui.needContact;return;}
+  if(!validContact(contact)){$("err").textContent=L.ui.badContact;$("contact").focus();return;}
+  const btn=$("btnSend");btn.disabled=true;btn.textContent=L.ui.sending;
+  try{
+    const payload={
+      type:"treino_intake",
+      lang:lang, target:target, theme:theme,
+      contact:contact,
+      text:text||null,
+      audio:audioBlob?await blobToBase64(audioBlob):null,
+      audio_mime:audioBlob?audioMime:null,
+      audio_sec:audioBlob?recSec:null,
+      ua:navigator.userAgent,
+      ts:new Date().toISOString()
+    };
+    const r=await fetch(WEBHOOK_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    if(!r.ok)throw new Error("http "+r.status);
+    enterS3(contact);
+  }catch(e){
+    $("err").textContent=L.ui.errSend;
+    btn.disabled=false;btn.textContent=L.ui.send;
+  }
+};
+
+/* ===== ЭКРАН 3 ===== */
+function enterS3(contact){
+  show("s3");
+  const txt=(L.ui.done||"").replace("{c}", contact||"");
+  typeLine($("done"),txt);
+}
+
+/* ---- Тема ---- */
+function setTheme(t){
+  theme=t;
+  if(t==="dark")document.documentElement.setAttribute("data-theme","dark");
+  else document.documentElement.removeAttribute("data-theme");
+  $("themeBtn").textContent=(t==="dark")?"☀":"☾";
+  $("hubLink").href=withNav(HUB_URL);
+}
+/* ===== УВЕРТЮРА: лого → луна → языки → волна → строчка ===== */
+function fxFly(el,scale,dur){
+  if(!el)return;
+  const r=el.getBoundingClientRect();
+  el.style.setProperty("--fx-dx",(innerWidth/2-(r.left+r.width/2))+"px");
+  el.style.setProperty("--fx-dy",(innerHeight*0.38-(r.top+r.height/2))+"px");
+  el.style.setProperty("--fx-s",scale);
+  el.style.setProperty("--fx-dur",dur+"ms");
+  el.classList.add("fx-fly");
+  el.addEventListener("animationend",function(){el.classList.remove("fx-fly");},{once:true});
+}
+const fxWait=ms=>new Promise(r=>setTimeout(r,ms));
+async function introOpening(){
+  if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches){enterS1();return;}
+  await fxWait(350);
+  fxFly(document.querySelector(".brandmark"),3.4,1150); await fxWait(1300);
+  fxFly($("themeBtn"),2.6,1000); await fxWait(1150);
+  const btns=Array.from(document.querySelectorAll("#langbar button"));
+  const pt=btns.find(b=>b.textContent==="pt"), ru=btns.find(b=>b.textContent==="ru");
+  btns.forEach(function(b){ if(b!==pt&&b!==ru){ b.classList.add("fx-blink"); b.addEventListener("animationend",function(){b.classList.remove("fx-blink");},{once:true}); }});
+  fxFly(pt,2.1,520); await fxWait(580);
+  fxFly(ru,2.1,520); await fxWait(620);
+  btns.forEach(function(b,i){ setTimeout(function(){
+    b.classList.add("fx-pop");
+    b.addEventListener("animationend",function(){b.classList.remove("fx-pop");},{once:true});
+  },i*85); });
+  await fxWait(btns.length*85+320);
+  enterS1();
+}
+
+buildLangbar();applyLocale();setTheme(theme);
+$("themeBtn").onclick=function(){ setTheme(theme==="dark"?"light":"dark"); };
+$("btnYes").onclick=enterS2;
+introOpening();
+</script>
+</body>
+</html>
