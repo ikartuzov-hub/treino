@@ -1,0 +1,72 @@
+{
+ "title": "Treino · ein Übersetzer für die Hosentasche",
+ "h1": "Sag es auf Deutsch — man wird dich verstehen",
+ "sub": "Ein Satz — und schon steht er auf Portugiesisch da: auf dem Bildschirm und laut.",
+ "big": "Sag, was du im Laden sagen möchtest",
+ "listening": "Ich höre zu … sprich",
+ "tapStop": "Tippe, wenn du fertig bist",
+ "orType": "oder schreib es",
+ "placeholder": "Zum Beispiel: Was kostet dieser Käse?",
+ "translate": "Übersetzen",
+ "working": "Wird übersetzt …",
+ "iSpeak": "Ich spreche",
+ "showTo": "Zeig den Bildschirm oder spiel den Ton ab",
+ "shownTo": "Para si · estou a usar um tradutor",
+ "meaning": "Bedeutung, zurückübersetzt",
+ "listen": "Anhören",
+ "slow": "Langsam",
+ "save": "Diesen Satz üben",
+ "saved": "Steht in „Meine Sätze“",
+ "again": "Noch ein Satz",
+ "left": "Noch {n} von 10",
+ "my": "Meine Sätze",
+ "myEmpty": "Hier erscheinen die Sätze, die du speicherst. Sie bleiben nur auf deinem Handy.",
+ "remove": "Entfernen",
+ "live": "Live-Gespräch",
+ "liveSub": "Ihr sprecht abwechselnd — ich übersetze beide Stimmen.",
+ "soon": "bald",
+ "book": "Sprachführer",
+ "bookSub": "Fertige Sätze. Funktioniert ohne Internet.",
+ "sit": {
+  "shop": "Laden",
+  "master": "Handwerker",
+  "accident": "Unfall",
+  "wash": "Waschanlage"
+ },
+ "back": "Zurück",
+ "privacy": "Der Text bleibt nur auf deinem Handy, Ton wird nicht gespeichert.",
+ "helpTitle": "So funktioniert es",
+ "help": [
+  "Tippe auf den großen Knopf und sag den Satz in deiner Sprache.",
+  "Zeig dem Verkäufer den Bildschirm oder tippe auf „Anhören“.",
+  "Gefällt dir der Satz? Speichere ihn und wiederhole ihn am Abend."
+ ],
+ "helpMic": "Das Mikrofon startet nicht? Tippe auf „oder schreib es“ und nutze das Mikrofon der Handytastatur.",
+ "askAvatar": "Den Avatar fragen",
+ "errNet": "Keine Verbindung. Der Sprachführer unten funktioniert auch offline.",
+ "errLimit": "Deine 10 kostenlosen Sätze sind aufgebraucht. Weiter geht es mit deiner eigenen KI nach Anleitung oder mit dem Avatar — frag ihn über den Knopf „?“.",
+ "errCap": "Der kostenlose Übersetzer pausiert: Die ersten 100 Plätze sind vergeben. Der Sprachführer funktioniert, und der Avatar zeigt dir den nächsten Schritt.",
+ "errTs": "Es ließ sich nicht prüfen, dass du ein Mensch bist. Lade die Seite neu und versuch es noch einmal.",
+ "errOff": "Die Live-Übersetzung ist noch nicht eingeschaltet. Der Sprachführer unten funktioniert schon.",
+ "errUnclear": "Ich habe den Satz nicht verstanden. Sag ihn noch einmal — kurz und einfach.",
+ "errBusy": "Gerade kommen sehr viele Anfragen. Versuch es in einer Minute noch einmal.",
+ "errMic": "Kein Zugriff auf das Mikrofon — schreib den Satz, das funktioniert auch.",
+ "preview": "Beispielübersetzung: Der Live-Übersetzer wird nach dem Start eingeschaltet.",
+ "langLabel": "Sprache",
+ "themeLabel": "Tag oder Nacht",
+ "more": "Mehr auf SeedWave",
+ "doors": {
+  "avatar": [
+   "Avatar",
+   "Frag in deiner Sprache nach jedem SeedWave-Projekt."
+  ],
+  "quem": [
+   "Tenho quem!",
+   "Handwerker auf Madeira — mit Übersetzung direkt im Gespräch."
+  ],
+  "sos": [
+   "SOS-Leitfäden",
+   "Unfall oder ausgesperrt: was zu tun ist, Schritt für Schritt."
+  ]
+ }
+}

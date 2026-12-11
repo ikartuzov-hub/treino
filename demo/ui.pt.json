@@ -1,0 +1,72 @@
+{
+ "title": "Treino · tradutor no bolso",
+ "h1": "Diga na sua língua — vão perceber",
+ "sub": "Uma frase — e já está em português: no ecrã e em voz alta.",
+ "big": "Diga o que quer dizer na loja",
+ "listening": "A ouvir… pode falar",
+ "tapStop": "Toque quando acabar",
+ "orType": "ou escreva",
+ "placeholder": "Por exemplo: quanto custa este queijo?",
+ "translate": "Traduzir",
+ "working": "A traduzir…",
+ "iSpeak": "Falo",
+ "showTo": "Mostre o ecrã ou ligue o som",
+ "shownTo": "Para si · estou a usar um tradutor",
+ "meaning": "O sentido de volta",
+ "listen": "Ouvir",
+ "slow": "Devagar",
+ "save": "Treinar esta frase",
+ "saved": "Está em «As minhas frases»",
+ "again": "Outra frase",
+ "left": "Restam {n} de 10",
+ "my": "As minhas frases",
+ "myEmpty": "Aqui aparecem as frases que guardar. Ficam só no seu telemóvel.",
+ "remove": "Tirar",
+ "live": "Conversa ao vivo",
+ "liveSub": "Falam à vez — eu traduzo as duas vozes.",
+ "soon": "em breve",
+ "book": "Guia de conversação",
+ "bookSub": "Frases prontas. Funciona sem internet.",
+ "sit": {
+  "shop": "Loja",
+  "master": "Técnico",
+  "accident": "Acidente",
+  "wash": "Lavagem"
+ },
+ "back": "Voltar",
+ "privacy": "O texto fica só no seu telemóvel, o som não é guardado.",
+ "helpTitle": "Como funciona",
+ "help": [
+  "Toque no botão grande e diga a frase na sua língua.",
+  "Mostre o ecrã ao vendedor ou toque em «Ouvir».",
+  "Gostou da frase? Guarde-a e repita à noite."
+ ],
+ "helpMic": "O microfone não ligou? Toque em «ou escreva» e use o microfone do teclado.",
+ "askAvatar": "Perguntar ao Avatar",
+ "errNet": "Sem ligação. O guia de conversação abaixo funciona sem internet.",
+ "errLimit": "As 10 frases gratuitas acabaram. A seguir: a sua própria IA com instruções, ou o Avatar — pergunte no botão «?».",
+ "errCap": "O tradutor gratuito está em pausa: os primeiros 100 lugares estão ocupados. O guia funciona e o Avatar indica o próximo passo.",
+ "errTs": "Não foi possível confirmar que é uma pessoa. Atualize a página e tente de novo.",
+ "errOff": "A tradução ao vivo ainda não está ligada. O guia abaixo já funciona.",
+ "errUnclear": "Não percebi a frase. Diga outra vez — curto e simples.",
+ "errBusy": "Muitos pedidos agora. Tente daqui a um minuto.",
+ "errMic": "Sem acesso ao microfone — escreva a frase, também funciona.",
+ "preview": "Exemplo de tradução: o tradutor ao vivo liga-se depois da publicação.",
+ "langLabel": "Língua",
+ "themeLabel": "Dia ou noite",
+ "more": "Mais no SeedWave",
+ "doors": {
+  "avatar": [
+   "Avatar",
+   "Pergunte sobre qualquer projeto SeedWave na sua língua."
+  ],
+  "quem": [
+   "Tenho quem!",
+   "Técnicos da Madeira — com tradução na própria conversa."
+  ],
+  "sos": [
+   "Guias SOS",
+   "Acidente e porta fechada: o que fazer, passo a passo."
+  ]
+ }
+}

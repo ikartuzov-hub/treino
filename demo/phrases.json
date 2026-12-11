@@ -1,0 +1,185 @@
+{
+ "shop": [
+  {
+   "pt": "Bom dia. Queria isto, por favor.",
+   "ru": "Доброе утро. Мне вот это, пожалуйста.",
+   "en": "Good morning. I’d like this, please.",
+   "es": "Buenos días. Quería esto, por favor.",
+   "de": "Guten Morgen. Ich hätte gern das hier, bitte."
+  },
+  {
+   "pt": "Quanto custa?",
+   "ru": "Сколько стоит?",
+   "en": "How much is it?",
+   "es": "¿Cuánto cuesta?",
+   "de": "Was kostet das?"
+  },
+  {
+   "pt": "Onde está o pão?",
+   "ru": "Где хлеб?",
+   "en": "Where is the bread?",
+   "es": "¿Dónde está el pan?",
+   "de": "Wo ist das Brot?"
+  },
+  {
+   "pt": "Tem sacos?",
+   "ru": "Пакеты есть?",
+   "en": "Do you have bags?",
+   "es": "¿Tiene bolsas?",
+   "de": "Haben Sie Tüten?"
+  },
+  {
+   "pt": "Posso pagar com cartão?",
+   "ru": "Можно оплатить картой?",
+   "en": "Can I pay by card?",
+   "es": "¿Puedo pagar con tarjeta?",
+   "de": "Kann ich mit Karte zahlen?"
+  },
+  {
+   "pt": "Mais devagar, por favor.",
+   "ru": "Помедленнее, пожалуйста.",
+   "en": "More slowly, please.",
+   "es": "Más despacio, por favor.",
+   "de": "Langsamer, bitte."
+  },
+  {
+   "pt": "Obrigado. Bom dia!",
+   "ru": "Спасибо. Хорошего дня!",
+   "en": "Thank you. Have a good day!",
+   "es": "Gracias. ¡Buen día!",
+   "de": "Danke. Einen schönen Tag!"
+  }
+ ],
+ "master": [
+  {
+   "pt": "Bom dia. A torneira está a pingar.",
+   "ru": "Добрый день. Кран капает.",
+   "en": "Hello. The tap is dripping.",
+   "es": "Buenos días. El grifo gotea.",
+   "de": "Guten Tag. Der Wasserhahn tropft."
+  },
+  {
+   "pt": "Quando pode vir?",
+   "ru": "Когда сможете прийти?",
+   "en": "When can you come?",
+   "es": "¿Cuándo puede venir?",
+   "de": "Wann können Sie kommen?"
+  },
+  {
+   "pt": "Quanto vai custar?",
+   "ru": "Сколько это будет стоить?",
+   "en": "How much will it cost?",
+   "es": "¿Cuánto va a costar?",
+   "de": "Was wird das kosten?"
+  },
+  {
+   "pt": "Pode mandar o orçamento por mensagem?",
+   "ru": "Можете прислать смету сообщением?",
+   "en": "Can you send the quote by message?",
+   "es": "¿Puede mandar el presupuesto por mensaje?",
+   "de": "Können Sie den Kostenvoranschlag per Nachricht schicken?"
+  },
+  {
+   "pt": "Não falo português. Uso um tradutor.",
+   "ru": "Я не говорю по-португальски. Пользуюсь переводчиком.",
+   "en": "I don’t speak Portuguese. I’m using a translator.",
+   "es": "No hablo portugués. Uso un traductor.",
+   "de": "Ich spreche kein Portugiesisch. Ich nutze einen Übersetzer."
+  },
+  {
+   "pt": "Está tudo bem, obrigado.",
+   "ru": "Всё хорошо, спасибо.",
+   "en": "Everything is fine, thank you.",
+   "es": "Todo está bien, gracias.",
+   "de": "Alles in Ordnung, danke."
+  }
+ ],
+ "accident": [
+  {
+   "pt": "Está toda a gente bem?",
+   "ru": "Все целы?",
+   "en": "Is everyone all right?",
+   "es": "¿Están todos bien?",
+   "de": "Sind alle in Ordnung?"
+  },
+  {
+   "pt": "Liguem para o 112, por favor.",
+   "ru": "Позвоните 112, пожалуйста.",
+   "en": "Please call 112.",
+   "es": "Llamen al 112, por favor.",
+   "de": "Bitte rufen Sie die 112 an."
+  },
+  {
+   "pt": "Vamos preencher a declaração amigável?",
+   "ru": "Заполним европротокол?",
+   "en": "Shall we fill in the accident report form?",
+   "es": "¿Rellenamos el parte amistoso?",
+   "de": "Füllen wir den Unfallbericht aus?"
+  },
+  {
+   "pt": "Pode mostrar o seguro, por favor?",
+   "ru": "Покажете страховку, пожалуйста?",
+   "en": "Can you show me your insurance, please?",
+   "es": "¿Puede enseñarme el seguro, por favor?",
+   "de": "Können Sie mir bitte Ihre Versicherung zeigen?"
+  },
+  {
+   "pt": "Vou tirar fotografias.",
+   "ru": "Я сделаю фотографии.",
+   "en": "I’m going to take photos.",
+   "es": "Voy a hacer fotos.",
+   "de": "Ich mache Fotos."
+  },
+  {
+   "pt": "Não falo bem português.",
+   "ru": "Я плохо говорю по-португальски.",
+   "en": "I don’t speak Portuguese well.",
+   "es": "No hablo bien portugués.",
+   "de": "Ich spreche nicht gut Portugiesisch."
+  }
+ ],
+ "wash": [
+  {
+   "pt": "Lavagem completa, por favor.",
+   "ru": "Полную мойку, пожалуйста.",
+   "en": "A full wash, please.",
+   "es": "Lavado completo, por favor.",
+   "de": "Eine Komplettwäsche, bitte."
+  },
+  {
+   "pt": "Só por fora.",
+   "ru": "Только снаружи.",
+   "en": "Outside only.",
+   "es": "Solo por fuera.",
+   "de": "Nur außen."
+  },
+  {
+   "pt": "Quanto tempo demora?",
+   "ru": "Сколько времени это займёт?",
+   "en": "How long does it take?",
+   "es": "¿Cuánto tiempo tarda?",
+   "de": "Wie lange dauert es?"
+  },
+  {
+   "pt": "Quanto custa lavar o interior?",
+   "ru": "Сколько стоит помыть салон?",
+   "en": "How much is it to clean the inside?",
+   "es": "¿Cuánto cuesta lavar el interior?",
+   "de": "Was kostet die Innenreinigung?"
+  },
+  {
+   "pt": "Posso esperar aqui?",
+   "ru": "Можно подождать здесь?",
+   "en": "Can I wait here?",
+   "es": "¿Puedo esperar aquí?",
+   "de": "Kann ich hier warten?"
+  },
+  {
+   "pt": "Volto daqui a uma hora.",
+   "ru": "Вернусь через час.",
+   "en": "I’ll be back in an hour.",
+   "es": "Vuelvo dentro de una hora.",
+   "de": "Ich komme in einer Stunde wieder."
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+{
+ "title": "Treino · a translator in your pocket",
+ "h1": "Say it in English — they’ll understand",
+ "sub": "One sentence — and it’s already in Portuguese: on screen and out loud.",
+ "big": "Say what you want to say in the shop",
+ "listening": "Listening… go ahead",
+ "tapStop": "Tap when you’re done",
+ "orType": "or type it",
+ "placeholder": "For example: how much is this cheese?",
+ "translate": "Translate",
+ "working": "Translating…",
+ "iSpeak": "I speak",
+ "showTo": "Show the screen or play the sound",
+ "shownTo": "Para si · estou a usar um tradutor",
+ "meaning": "Meaning, back in English",
+ "listen": "Listen",
+ "slow": "Slowly",
+ "save": "Practise this phrase",
+ "saved": "Saved in “My phrases”",
+ "again": "Another phrase",
+ "left": "{n} of 10 left",
+ "my": "My phrases",
+ "myEmpty": "Phrases you save will appear here. They stay on your phone only.",
+ "remove": "Remove",
+ "live": "Live conversation",
+ "liveSub": "Take turns — I translate both voices.",
+ "soon": "soon",
+ "book": "Phrasebook",
+ "bookSub": "Ready-made phrases. Works offline.",
+ "sit": {
+  "shop": "Shop",
+  "master": "Repairs",
+  "accident": "Accident",
+  "wash": "Car wash"
+ },
+ "back": "Back",
+ "privacy": "The text stays on your phone only; no sound is stored.",
+ "helpTitle": "How it works",
+ "help": [
+  "Tap the big button and say the sentence in your language.",
+  "Show the screen to the shop assistant or tap “Listen”.",
+  "Like the phrase? Save it and repeat it in the evening."
+ ],
+ "helpMic": "Microphone didn’t start? Tap “or type it” and use the microphone on your phone’s keyboard.",
+ "askAvatar": "Ask the Avatar",
+ "errNet": "No connection. The phrasebook below works offline.",
+ "errLimit": "Your 10 free phrases are used up. Next: your own AI with a guide, or the Avatar — ask it with the “?” button.",
+ "errCap": "The free translator is paused: the first 100 places are taken. The phrasebook works, and the Avatar will show you what’s next.",
+ "errTs": "Couldn’t confirm you’re a person. Refresh the page and try again.",
+ "errOff": "Live translation isn’t switched on yet. The phrasebook below already works.",
+ "errUnclear": "I didn’t catch that. Say it again — short and simple.",
+ "errBusy": "Lots of requests right now. Try again in a minute.",
+ "errMic": "No microphone access — type the phrase instead, that works too.",
+ "preview": "Sample translation: the live translator turns on after launch.",
+ "langLabel": "Language",
+ "themeLabel": "Day or night",
+ "more": "More on SeedWave",
+ "doors": {
+  "avatar": [
+   "Avatar",
+   "Ask about any SeedWave project in your language."
+  ],
+  "quem": [
+   "Tenho quem!",
+   "Madeira’s tradespeople — with translation right in the conversation."
+  ],
+  "sos": [
+   "SOS guides",
+   "Car accident or locked out: what to do, step by step."
+  ]
+ }
+}
