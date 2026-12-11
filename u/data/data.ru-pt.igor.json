@@ -1,5 +1,5 @@
 {
- "config": {"lang": "pt-PT", "ui": "ru", "neg": "Não, …", "brand": "Igor ·", "flag": "🇵🇹", "subscribeUrl": "https://kartuzov.gumroad.com/l/fkfdbg", "subscribeText": "Хочешь продолжение — свою следующую неделю?", "subscribeBtn": "Пополнить набор →", "flyerUrl": "start.html", "flyerText": "Как это работает и цены", "methodUrl": "method.html", "methodText": "Метод"},
+ "config": {"lang": "pt-PT", "ui": "ru", "neg": "Não, …", "brand": "Igor ·", "flag": "🇵🇹", "subscribeUrl": "https://t.seedwave.pt/intro.html?lang=ru", "subscribeText": "Хочешь продолжение — свою следующую неделю?", "subscribeBtn": "Рассказать свою неделю →", "flyerUrl": "start.html", "flyerText": "Как это работает и цены", "methodUrl": "method.html", "methodText": "Метод"},
  "phrases": [
   {"pt": "O que me deu mais energia foram as coisas novas.", "ru": "Больше всего энергии мне дало новое.", "sit": "итог недели · что зарядило", "cue": "<span>O que me deu</span> mais energia foram as coisas novas.", "hi": ["O que me deu"], "week": "dec2"},
   {"pt": "Logo a seguir, apanho o avião.", "ru": "Сразу после этого сажусь в самолёт.", "sit": "план дня · одно за другим", "cue": "<span>Logo a seguir</span>, apanho o avião.", "hi": ["Logo a seguir"], "week": "dec2"},

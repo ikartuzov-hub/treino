@@ -1,9 +1,9 @@
 {
  "config": {
   "lang": "de-DE", "ui": "ru", "neg": "Nein, …", "brand": "", "flag": "🇩🇪",
-  "subscribeUrl": "https://kartuzov.gumroad.com/l/fkfdbg",
+  "subscribeUrl": "https://t.seedwave.pt/intro.html?lang=ru",
   "subscribeText": "Хочешь свой набор, собранный по твоей реальной неделе?",
-  "subscribeBtn": "Получить мой набор →",
+  "subscribeBtn": "Рассказать свою неделю →",
   "flyerUrl": "start.html", "flyerText": "Как это работает и цены", "methodUrl": "method.html", "methodText": "Метод"
  },
  "weeks": [

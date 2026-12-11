@@ -1,9 +1,9 @@
 {
  "config": {
   "lang": "pt-PT", "ui": "es", "neg": "Não, é…", "brand": "España", "flag": "🇵🇹",
-  "subscribeUrl": "https://kartuzov.gumroad.com/l/fkfdbg",
+  "subscribeUrl": "https://t.seedwave.pt/intro.html?lang=es",
   "subscribeText": "¿Quieres tu propio set, hecho con tu semana?",
-  "subscribeBtn": "Conseguir mi set →",
+  "subscribeBtn": "Contar mi semana →",
   "flyerUrl": "start.html", "flyerText": "Cómo funciona y precios", "methodUrl": "method.html", "methodText": "El método"
  },
  "phrases": [
