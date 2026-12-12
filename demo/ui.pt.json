@@ -137,5 +137,6 @@
  "lvSound": "Som",
  "lvSndOn": "normal",
  "lvSndLoud": "mais alto",
- "lvSndOff": "sem som"
+ "lvSndOff": "sem som",
+ "lvGuest": "O meu interlocutor fala"
 }

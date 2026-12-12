@@ -135,5 +135,6 @@
  "lvSound": "Sound",
  "lvSndOn": "normal",
  "lvSndLoud": "louder",
- "lvSndOff": "off"
+ "lvSndOff": "off",
+ "lvGuest": "The other person speaks"
 }

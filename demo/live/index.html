@@ -60,6 +60,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:poi
 .sheet .langs button{min-height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);font:700 13px Manrope;cursor:pointer}
 .sheet .langs button.on{background:var(--me);color:#fff;border-color:transparent}
 .sheet small{color:var(--dim);font-size:13px}
+.sheet .lbl{margin:2px 0 -4px;font:700 11px/1.2 Manrope,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 .sheet small a{display:inline;border:0;min-height:0;color:var(--dim);text-decoration:underline;font-weight:400}
 .sheet small a::after{content:none}
 .sheet .chips{display:flex;gap:6px}
@@ -106,14 +107,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:poi
 {
 /* ───── Настройки ───── */
 const BASE="https://treino-demo.seedwave.workers.dev", API=BASE+"/translate", TS_SITEKEY="0x4AAAAAAGrGeFYBb7I71hHI";
-const LANGS=["pt","en","ru","es","de"], SRC=["ru","en","es","de"];
+const LANGS=["pt","en","ru","es","de"], SRC=["pt","ru","en","es","de"], GST=["en","ru","es","de"];   // 12.12: хозяином может быть и португалец (сотрудник IAPMEI и др.), собеседник — EN/RU/ES/DE
 const BCP={ru:"ru-RU",en:"en-GB",es:"es-ES",de:"de-DE",pt:"pt-PT"};
 const NAME={ru:"Русский",en:"English",es:"Español",de:"Deutsch",pt:"Português"};
 // Фраза запуска — на языке пользователя (решение Игоря 11.12, 19:30); этот язык — первый
-const WAKE={ru:/переводчик/i,en:/translat/i,es:/traductor/i,de:/übersetz/i};
+const WAKE={ru:/переводчик/i,en:/translat/i,es:/traductor/i,de:/übersetz/i,pt:/tradutor/i};
 const STOP={ru:/^(стоп|хватит|пауза)[.!]?$/i,en:/^(stop|pause)[.!]?$/i,es:/^(para|basta|pausa)[.!]?$/i,de:/^(stopp?|pause)[.!]?$/i,pt:/^(parar|pare|pausa)[.!]?$/i};
-const INTRO="Olá! Estou a usar um tradutor. Fale devagar, por favor.";
-const K={lang:"treino_demo_lang",theme:"treino_demo_theme",src:"treino_demo_src",did:"treino_demo_did",my:"treino_demo_phrases",tk:"treino_demo_tk",key:"treino_demo_key",e:"treino_demo_charge",snd:"treino_demo_snd",claim:"treino_demo_claim"};
+// Вступление — на языке собеседника
+const INTRO={pt:"Olá! Estou a usar um tradutor. Fale devagar, por favor.",en:"Hello! I'm using a translator. Please speak slowly.",ru:"Здравствуйте! Я говорю через переводчик. Говорите, пожалуйста, медленно.",es:"¡Hola! Estoy usando un traductor. Hable despacio, por favor.",de:"Hallo! Ich benutze einen Übersetzer. Bitte sprechen Sie langsam."};
+const K={lang:"treino_demo_lang",theme:"treino_demo_theme",src:"treino_demo_src",did:"treino_demo_did",my:"treino_demo_phrases",tk:"treino_demo_tk",key:"treino_demo_key",e:"treino_demo_charge",snd:"treino_demo_snd",claim:"treino_demo_claim",gst:"treino_demo_gst"};
 const LIVE_HOST=/(^|\.)seedwave\.pt$/.test(location.hostname);
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const $=id=>document.getElementById(id), root=document.documentElement;
@@ -121,7 +123,11 @@ const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s
 const q=new URLSearchParams(location.search);
 const track=(e,p)=>{try{window.swTrack?swTrack(e,p||{}):window.posthog&&posthog.capture(e,p||{})}catch(e){}};
 let lang=(q.get("lang")||store.get(K.lang)||(navigator.language||"ru").slice(0,2)).toLowerCase(); if(!LANGS.includes(lang)) lang="ru";
-let src=(q.get("pair")||"").split("-")[0]||store.get(K.src)||(SRC.includes(lang)?lang:"ru"); if(!SRC.includes(src)) src="ru";
+const pair=(q.get("pair")||"").split("-");
+// португальский интерфейс без прежнего выбора → хозяин говорит по-португальски, собеседник по умолчанию по-английски
+let src=pair[0]||store.get(K.src)||(SRC.includes(lang)?lang:"ru"); if(!SRC.includes(src)) src="ru";
+let gst=(src==="pt"&&pair[1])||store.get(K.gst)||"en"; if(!GST.includes(gst)) gst="en";
+const them=()=>src==="pt"?gst:"pt";
 if(q.get("tk")) store.set(K.tk,q.get("tk"));
 let did=store.get(K.did); if(!did){did=crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now();store.set(K.did,did);}
 let theme=q.get("theme")||store.get(K.theme)||"light";
@@ -190,7 +196,7 @@ function listen(){
   if(!SR){ hint(t("errMic")); return; }
   if(recOn||busy||mode==="key"||mode==="claim"||mode==="limit") return;
   try{rec=new SR();}catch(e){hint(t("lvTap"));return;}
-  const b= mode==="wake" ? (lang==="pt"?"pt-PT":BCP[src]) : who==="me" ? BCP[src] : "pt-PT";   // с португальским интерфейсом — «Ligar tradutor» по-португальски
+  const b= mode==="wake" ? (lang==="pt"?"pt-PT":BCP[src]) : BCP[who==="me"?src:them()];   // с португальским интерфейсом — «Ligar tradutor» по-португальски
   rec.lang=b; rec.continuous=false; rec.interimResults=true;
   let heard="", liveEl=null;
   rec.onstart=()=>{recOn=true;micOk=true;en.state(mode==="talk"?"listen":"idle"); if(mode==="wake") wakeHint();};
@@ -201,7 +207,7 @@ function listen(){
   rec.onend=()=>{ recOn=false;
     if(mode==="wake"){ if(WAKE[src].test(heard)||/tradutor|translat|traductor|übersetz|переводчик/i.test(heard)) start(); else if(micOk) setTimeout(listen,250); return; }
     if(mode!=="talk") return;
-    if(heard){ quiet=0; if((STOP[who==="me"?src:"pt"]||/$^/).test(heard)){ liveEl&&liveEl.remove(); pause(); return; } if(liveEl) liveEl.classList.remove("live"); turn(heard,liveEl); }
+    if(heard){ quiet=0; if((STOP[who==="me"?src:them()]||/$^/).test(heard)){ liveEl&&liveEl.remove(); pause(); return; } if(liveEl) liveEl.classList.remove("live"); turn(heard,liveEl); }
     else if(++quiet<3) setTimeout(listen,150); else pause(); };
   try{rec.start();}catch(e){ hint(t("lvTap")); }
 }
@@ -210,34 +216,36 @@ function stopRec(){ if(rec){try{rec.abort()}catch(e){}} recOn=false; }
 /* ───── Разговор ───── */
 function start(){ // «Включи переводчик» услышан (или касание шара)
   mode="talk"; conv=crypto.randomUUID?crypto.randomUUID():String(Date.now()); quiet=0; hint(""); $("save").classList.remove("on");
-  setOn("them"); put("topLines",INTRO,"them",false); track("treino_live_start",{src:src,lang:lang,step:step}); sfx("wake");
-  meter(); say(INTRO,"pt-PT",()=>{ who="me"; setOn("me"); en.state("listen"); sfx("turn"); listen(); });
+  const intro=INTRO[them()]; setOn("them"); put("topLines",intro,"them",false); track("treino_live_start",{src:src,gst:them(),lang:lang,step:step}); sfx("wake");
+  meter(); say(intro,BCP[them()],()=>{ who="me"; setOn("me"); en.state("listen"); sfx("turn"); listen(); });
 }
 function pause(){ mode="pause"; stopRec(); if(window.speechSynthesis) speechSynthesis.cancel(); en.state("idle"); en.level(0); setOn(""); hint(t("lvPaused")); if(turns.length){ $("save").textContent=t("lvSave"); $("save").classList.add("on"); }
   // мягко — после хорошего разговора, на «вау» (ступень 1, один раз за визит)
   if(step===1&&!key&&turns.length>=4&&!softShown&&store.get(K.claim)!=="sent"){ softShown=true; setTimeout(()=>{ if(mode==="pause") claimCard("soft"); },700); } }
 function resume(){ mode="talk"; quiet=0; hint(""); $("save").classList.remove("on"); setOn(who); listen(); }
 function turn(text,liveEl){
-  const mine=who==="me"; busy=true; en.state("think"); en.level(.15); track("treino_live_turn",{who:who});
+  const mine=who==="me", sl=mine?src:them(), tl=mine?them():src; busy=true;   // sl — язык говорящего, tl — слушающего en.state("think"); en.level(.15); track("treino_live_turn",{who:who});
   const done=d=>{ busy=false;
     if(!d||!d.pt){ const e=(d&&d.err)||"off"; if(d&&d.nokey) dropKey(); if(e==="claim"){ if(liveEl) liveEl.remove(); setCharge(0,max||20,1); return needClaim(); } if(e==="limit"||e==="cap") return limit(e); if(liveEl) liveEl.remove(); hint(t({ts:"errTs",unclear:"errUnclear",busy:"errBusy"}[e]||"errOff")); setTimeout(()=>{ if(mode==="talk"){hint("");listen();} },1600); return; }
-    const own= mine? text : d.pt, other= mine? d.pt : (d.back||"");
+    const own= sl==="pt"? d.pt : text, other= sl==="pt"? (d.back||"") : d.pt;   // с португальского: pt — сказанное, back — перевод
     if(liveEl) fill(liveEl,own,false);
     put(mine?"topLines":"botLines",other,who,false);
-    turns.push({who:who,src:text,pt:d.pt,tr:d.back||""}); if(d.nokey) dropKey(); setCharge(d.left,d.max,d.step);
+    turns.push({who:who,sl:sl,src:text,pt:d.pt,tr:d.back||""}); if(d.nokey) dropKey(); setCharge(d.left,d.max,d.step);
     who= mine?"them":"me";
-    say(other, mine?"pt-PT":BCP[src], ()=>{ if(mode==="talk"){ setOn(who); en.state("listen"); sfx("turn"); listen(); } }); };
+    say(other, BCP[tl], ()=>{ if(mode==="talk"){ setOn(who); en.state("listen"); sfx("turn"); listen(); } }); };
   if(DEMO) return setTimeout(()=>done(sample(text,mine)),600);
-  getTs().then(tok=>fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:text,from:mine?src:"pt",to:mine?"pt":src,conv:conv,did:did,lang:lang,ts:tok,k:key||undefined,tk:store.get(K.tk)||undefined})}))
+  getTs().then(tok=>fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:text,from:sl,to:tl,conv:conv,did:did,lang:lang,ts:tok,k:key||undefined,tk:store.get(K.tk)||undefined})}))
     .then(r=>r.json()).then(d=>{ if(d&&d.err==="ts") tsReady=null; done(d); }).catch(()=>done({err:navigator.onLine===false?"busy":"off"}));
 }
 // Вне живого сайта (предпросмотр) — показательный разговор без микрофона и без ИИ: виден расход заряда, карточка и шоу зарядки. На t.seedwave.pt не работает.
 const DEMO=!LIVE_HOST;
 const SHOW=[["Здравствуйте! У вас есть хлеб без глютена?","Bom dia! Tem pão sem glúten?"],["Есть. Вон там, слева.","Tenho, sim. Está ali, à esquerda."],["Спасибо! А сколько он стоит?","Obrigada! E quanto custa?"],["Два евро тридцать.","Dois euros e trinta."],["Беру два. Можно картой?","Levo dois. Posso pagar com cartão?"],["Конечно. Чек нужен?","Claro. Quer o talão?"]];
 let simLeft= q.get("left")!==null ? +q.get("left") : null, simI=0;
-function demoListen(){ if(mode==="wake"){ wakeHint(); return; } if(mode!=="talk"||busy) return; const x=SHOW[simI%SHOW.length], text=who==="me"?x[0]:x[1]; en.state("listen");
+const SHOW_PT=[["Good morning! What can I do for you?","Bom dia! Diga, faz favor."],["Hello! I opened a small company here in Funchal.","Olá! Abri uma pequena empresa aqui no Funchal."],["Very good. Do you already have the company's tax number?","Muito bem. Já tem o NIF da empresa?"],["Yes, I have it here.","Sim, tenho aqui."],["Perfect. You can send the documents by email.","Perfeito. Pode enviar os documentos por email."],["Thank you very much!","Muito obrigado!"]];
+const shows=()=>src==="pt"?SHOW_PT:SHOW;
+function demoListen(){ if(mode==="wake"){ wakeHint(); return; } if(mode!=="talk"||busy) return; const S=shows(), x=S[simI%S.length], text=(who==="me"?src:them())==="pt"?x[1]:x[0]; en.state("listen");
   const el=put(who==="me"?"botLines":"topLines",text,who,true); const end=Date.now()+700+text.length*40; (function v(){ if(mode!=="talk"){el.remove();return;} if(Date.now()>end){el.classList.remove("live");turn(text,el);return;} pulse(.4+Math.random()*.5); setTimeout(v,120); })(); }
-function sample(text,mine){ const m=key?500:20, x=SHOW[simI%SHOW.length]; if(simLeft===null) simLeft= left===null?m:left; if(simLeft<=0) return {err:key?"limit":"claim"}; simLeft--; simI++;
+function sample(text,mine){ const m=key?500:20, S=shows(), x=S[simI%S.length]; if(simLeft===null) simLeft= left===null?m:left; if(simLeft<=0) return {err:key?"limit":"claim"}; simLeft--; simI++;
   return {pt:x[1],back:x[0],left:simLeft,max:m,step:key?2:1}; }
 
 /* Turnstile: «человек, а не робот» на первом разговоре устройства */
@@ -291,20 +299,22 @@ function openSheet(html){ $("sheet").innerHTML=html; $("sheet").classList.add("o
 function closeSheet(){ $("sheet").classList.remove("on"); $("veil").classList.remove("on"); }
 $("veil").onclick=closeSheet;
 $("moreBtn").onclick=e=>{ e.stopPropagation(); const n=(()=>{try{return JSON.parse(store.get(K.my)||"[]").length}catch(e){return 0}})();
-  openSheet(`<div class="langs" aria-label="${esc(t("iSpeak"))}">${SRC.map(l=>`<button type="button" data-src="${l}" class="${l===src?"on":""}">${NAME[l]}</button>`).join("")}</div>
-  <div class="langs" aria-label="${esc(t("langLabel"))}">${LANGS.map(l=>`<button type="button" data-ui="${l}" class="${l===lang?"on":""}">${l.toUpperCase()}</button>`).join("")}</div>
+  openSheet(`<p class="lbl">${esc(t("iSpeak"))}</p><div class="langs" aria-label="${esc(t("iSpeak"))}">${SRC.map(l=>`<button type="button" data-src="${l}" class="${l===src?"on":""}">${NAME[l]}</button>`).join("")}</div>
+  ${src==="pt"?`<p class="lbl">${esc(t("lvGuest"))}</p><div class="langs" aria-label="${esc(t("lvGuest"))}">${GST.map(l=>`<button type="button" data-gst="${l}" class="${l===gst?"on":""}">${NAME[l]}</button>`).join("")}</div>`:""}
+  <p class="lbl">${esc(t("langLabel"))}</p><div class="langs" aria-label="${esc(t("langLabel"))}">${LANGS.map(l=>`<button type="button" data-ui="${l}" class="${l===lang?"on":""}">${l.toUpperCase()}</button>`).join("")}</div>
   ${step===1&&!key?`<button class="row" id="mLink" type="button">${esc(t("lvLink"))}<span>›</span></button>`:""}<button class="row" id="mSnd" type="button">${esc(t("lvSound"))}<span id="mSndV"></span></button>
   <a href="../?lang=${lang}#my">${esc(t("myLink"))}${n?" · "+n:""}</a><a href="../?lang=${lang}#book">${esc(t("bookLink"))}</a><a href="../lite/?lang=${lang}">${esc(t("full"))}</a>
   <small>© ${new Date().getFullYear()} <a href="https://seedwave.pt/hub/?lang=${lang}">SeedWave</a> · <a data-mad href="https://seedwave.pt/madeira/vvedenie/?lang=${lang}&utm_source=treino&utm_medium=footer">Madeira</a> · <a href="https://www.linkedin.com/in/igor-kartuzov/" rel="noopener">Igor Kartuzov</a></small>`);
   const sv=()=>{$("mSndV").textContent=t({on:"lvSndOn",loud:"lvSndLoud",off:"lvSndOff"}[snd]);}; sv();
   $("mSnd").onclick=()=>{ snd={on:"loud",loud:"off",off:"on"}[snd]; store.set(K.snd,snd); en.sound(snd); sv(); sfx("turn"); };
   if($("mLink")) $("mLink").onclick=()=>claimCard("menu");
-  $("sheet").querySelectorAll("[data-src]").forEach(b=>b.onclick=()=>{src=b.dataset.src;store.set(K.src,src);closeSheet();paint();if(mode==="wake"){stopRec();listen();}});
+  $("sheet").querySelectorAll("[data-src]").forEach(b=>b.onclick=()=>{src=b.dataset.src;store.set(K.src,src);simI=0;closeSheet();paint();if(mode==="wake"){stopRec();listen();}});
+  $("sheet").querySelectorAll("[data-gst]").forEach(b=>b.onclick=()=>{gst=b.dataset.gst;store.set(K.gst,gst);closeSheet();paint();});
   $("sheet").querySelectorAll("[data-ui]").forEach(b=>b.onclick=()=>{store.set(K.lang,b.dataset.ui);const u=new URL(location.href);u.searchParams.set("lang",b.dataset.ui);location.href=u;}); };
 
 $("help").addEventListener("click",e=>{ e.stopPropagation(); track("treino_help",{step:step,low:helpLow}); });
 $("save").onclick=e=>{ e.stopPropagation(); let l=[];try{l=JSON.parse(store.get(K.my)||"[]")}catch(x){}
-  turns.forEach(x=>{ if(!l.some(y=>y.pt===x.pt)) l.unshift({pt:x.pt,back:x.who==="me"?x.src:x.tr,src:x.src,from:src,at:new Date().toISOString(),box:1,dlg:conv,who:x.who}); });
+  turns.forEach(x=>{ if(!l.some(y=>y.pt===x.pt)) l.unshift({pt:x.pt,back:x.sl==="pt"?x.tr:x.src,src:x.src,from:src==="pt"?gst:src,at:new Date().toISOString(),box:1,dlg:conv,who:x.who}); });
   store.set(K.my,JSON.stringify(l.slice(0,200))); $("save").textContent="✓ "+t("lvSaved"); sfx("saved"); track("treino_live_saved",{n:turns.length}); };
 
 /* ───── Касания: шар — старт/пауза; своя половина — «говорю я» ───── */
@@ -318,10 +328,10 @@ document.addEventListener("pointerdown",e=>{ if(mode==="key"){ if(!e.target.clos
 
 /* ───── Тексты ───── */
 function paint(){ root.lang=lang; document.title=t("dlgTitle")?("Treino · "+t("dlgTitle")):"Treino";
-  $("botTag").textContent=NAME[src]; $("bot").setAttribute("aria-label",NAME[src]); $("orb").setAttribute("aria-label",t("lvWake"));
+  $("botTag").textContent=NAME[src]; $("bot").setAttribute("aria-label",NAME[src]); $("topTag").textContent=NAME[them()]; $("top").setAttribute("aria-label",NAME[them()]); $("orb").setAttribute("aria-label",t("lvWake"));
   $("moreBtn").setAttribute("aria-label",t("lvMore")); $("help").href="https://seedwave.pt/avatar/"+lang+"/?src=treino"; $("help").setAttribute("aria-label",t("lvAv")); $("th").setAttribute("aria-label",t("themeLabel"));
   if(mode==="wake") wakeHint(); else if(mode==="key") hint(t("lvKeyTap")); }
-fetch("../ui."+lang+".json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{L=d;paint();track("treino_live_view",{lang:lang,src:src,ios:IOS,step:step}); keyOpen(); if(mode==="wake") listen();})
+fetch("../ui."+lang+".json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{L=d;paint();track("treino_live_view",{lang:lang,src:src,gst:them(),ios:IOS,step:step}); keyOpen(); if(mode==="wake") listen();})
   .catch(()=>{hint("Treino");});
 }
 </script>
