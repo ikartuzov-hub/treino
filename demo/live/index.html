@@ -7,7 +7,7 @@
 <meta name="description" content="Treino: живой переводчик для разговора двоих. Скажи «Включи переводчик» — и говорите по очереди: русский и португальский (PT-PT) на экране и голосом.">
 <meta name="theme-color" content="#F4F1EC">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Treino · SeedWave">
+<meta property="og:site_name" content="Treino · SeedWave.pt">
 <meta property="og:title" content="Treino · живой переводчик">
 <meta property="og:description" content="Скажи «Включи переводчик» — и говорите по очереди: русский и португальский на экране и голосом. Без регистрации.">
 <meta property="og:url" content="https://t.seedwave.pt/demo/live/">
@@ -304,7 +304,7 @@ $("moreBtn").onclick=e=>{ e.stopPropagation(); const n=(()=>{try{return JSON.par
   <p class="lbl">${esc(t("langLabel"))}</p><div class="langs" aria-label="${esc(t("langLabel"))}">${LANGS.map(l=>`<button type="button" data-ui="${l}" class="${l===lang?"on":""}">${l.toUpperCase()}</button>`).join("")}</div>
   ${step===1&&!key?`<button class="row" id="mLink" type="button">${esc(t("lvLink"))}<span>›</span></button>`:""}<button class="row" id="mSnd" type="button">${esc(t("lvSound"))}<span id="mSndV"></span></button>
   <a href="../?lang=${lang}#my">${esc(t("myLink"))}${n?" · "+n:""}</a><a href="../?lang=${lang}#book">${esc(t("bookLink"))}</a><a href="../lite/?lang=${lang}">${esc(t("full"))}</a>
-  <small>© ${new Date().getFullYear()} <a href="https://seedwave.pt/hub/?lang=${lang}">SeedWave</a> · <a data-mad href="https://seedwave.pt/madeira/vvedenie/?lang=${lang}&utm_source=treino&utm_medium=footer">Madeira</a> · <a href="https://www.linkedin.com/in/igor-kartuzov/" rel="noopener">Igor Kartuzov</a></small>`);
+  <small>© ${new Date().getFullYear()} <a href="https://seedwave.pt/hub/?lang=${lang}">SeedWave.pt</a> · <a data-mad href="https://seedwave.pt/madeira/vvedenie/?lang=${lang}&utm_source=treino&utm_medium=footer">Madeira</a> · <a href="https://www.linkedin.com/in/igor-kartuzov/" rel="noopener">Igor Kartuzov</a></small>`);
   const sv=()=>{$("mSndV").textContent=t({on:"lvSndOn",loud:"lvSndLoud",off:"lvSndOff"}[snd]);}; sv();
   $("mSnd").onclick=()=>{ snd={on:"loud",loud:"off",off:"on"}[snd]; store.set(K.snd,snd); en.sound(snd); sv(); sfx("turn"); };
   if($("mLink")) $("mLink").onclick=()=>claimCard("menu");
